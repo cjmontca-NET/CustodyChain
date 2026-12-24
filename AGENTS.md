@@ -158,4 +158,8 @@ Errors as RFC 9457 ProblemDetails. OpenAPI + Scalar in Development.
 Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadmap + "Current status" below updated, runnable with `dotnet run --project src/CustodyChain.AppHost`.
 
 ## 12. Current status
-- ⏳ Not started. Next: phase 1.
+- ✅ Phase 1 (skeleton) done: solution + AppHost (PostgreSQL, Azurite) + Evidence API (create/get case file,
+  streaming upload with server-side SHA-256, 409 on duplicates / sealed, ProblemDetails) + unit and Testcontainers
+  integration tests + CI. Actor is the placeholder `anonymous` until phase 5.
+- ⏳ Next: phase 2 (custody log). Also pending from phase 1: `GET /api/evidence/{id}`, `/content`, and `/seal` endpoints
+  (see `docs/roadmap.md`).

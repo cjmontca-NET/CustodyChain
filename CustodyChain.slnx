@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CustodyChain.AppHost/CustodyChain.AppHost.csproj" />
+    <Project Path="src/CustodyChain.ServiceDefaults/CustodyChain.ServiceDefaults.csproj" />
+    <Project Path="src/Evidence.Api/Evidence.Api.csproj" />
+    <Project Path="src/Evidence.Application/Evidence.Application.csproj" />
+    <Project Path="src/Evidence.Domain/Evidence.Domain.csproj" />
+    <Project Path="src/Evidence.Infrastructure/Evidence.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Evidence.Api.IntegrationTests/Evidence.Api.IntegrationTests.csproj" />
+    <Project Path="tests/Evidence.Domain.Tests/Evidence.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

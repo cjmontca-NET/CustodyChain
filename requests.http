@@ -1,0 +1,39 @@
+# Works with the VS Code REST Client / JetBrains HTTP client.
+# Replace the port with the one shown for `evidence-api` in the Aspire dashboard.
+@host = http://localhost:5080
+
+### Create a case file
+# @name createCase
+POST {{host}}/api/case-files
+Content-Type: application/json
+
+{ "title": "Inspection 2027/42 - warehouse" }
+
+###
+@caseId = {{createCase.response.body.$.id}}
+
+### Get the case file with its evidence
+GET {{host}}/api/case-files/{{caseId}}
+
+### Upload evidence (streamed; the server computes the SHA-256)
+POST {{host}}/api/case-files/{{caseId}}/evidence
+Content-Type: multipart/form-data; boundary=----custody
+
+------custody
+Content-Disposition: form-data; name="file"; filename="note.txt"
+Content-Type: text/plain
+
+Sample evidence content
+------custody--
+
+### Same upload with a client-side hash to compare (422 if it does not match)
+POST {{host}}/api/case-files/{{caseId}}/evidence
+X-Content-Sha256: 0000000000000000000000000000000000000000000000000000000000000000
+Content-Type: multipart/form-data; boundary=----custody
+
+------custody
+Content-Disposition: form-data; name="file"; filename="note.txt"
+Content-Type: text/plain
+
+Sample evidence content
+------custody--

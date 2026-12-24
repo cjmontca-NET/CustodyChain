@@ -1,0 +1,38 @@
+using Evidence.Domain;
+
+namespace Evidence.Api.Endpoints;
+
+public sealed record CreateCaseFileRequest(string Title);
+
+public sealed record EvidenceItemResponse(
+    Guid Id,
+    Guid CaseFileId,
+    string OriginalFileName,
+    string ContentType,
+    long SizeBytes,
+    string Sha256,
+    string UploadedBy,
+    DateTimeOffset UploadedAt,
+    string? Classification,
+    IReadOnlyList<string> Tags,
+    string RedactionStatus,
+    Guid? DerivedFromId)
+{
+    public static EvidenceItemResponse From(EvidenceItem i) => new(
+        i.Id, i.CaseFileId, i.OriginalFileName, i.ContentType, i.SizeBytes, i.Sha256.Value,
+        i.UploadedBy, i.UploadedAt, i.Classification, i.Tags, i.RedactionStatus.ToString(), i.DerivedFromId);
+}
+
+public sealed record CaseFileResponse(
+    Guid Id,
+    string Reference,
+    string Title,
+    string Status,
+    string CreatedBy,
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<EvidenceItemResponse> Items)
+{
+    public static CaseFileResponse From(CaseFile c) => new(
+        c.Id, c.Reference.Value, c.Title, c.Status.ToString(), c.CreatedBy, c.CreatedAt,
+        [.. c.Items.OrderBy(i => i.UploadedAt).Select(EvidenceItemResponse.From)]);
+}

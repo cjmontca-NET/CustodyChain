@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+TestResults/
+.claude/settings.local.json
+# Secrets: never commit
+appsettings.*.local.json
+.env
