@@ -37,3 +37,29 @@ Content-Type: text/plain
 
 Sample evidence content
 ------custody--
+
+### Download the evidence (logs a Downloaded event). Use ?preview=true for an inline view (logs Viewed)
+# @name uploaded
+GET {{host}}/api/case-files/{{caseId}}
+
+###
+@evidenceId = {{uploaded.response.body.$.items[0].id}}
+
+### Range request (video seeking): only a request starting at byte 0 is logged
+GET {{host}}/api/evidence/{{evidenceId}}/content
+Range: bytes=0-9
+
+### Transfer custody
+POST {{host}}/api/evidence/{{evidenceId}}/transfer
+Content-Type: application/json
+
+{ "newCustodian": "carlos" }
+
+### Custody log of the item (ordered, hash-linked)
+GET {{host}}/api/evidence/{{evidenceId}}/custody
+
+### Verify the whole hash chain
+GET {{host}}/api/custody/verify
+
+### Seal the case file (no new evidence afterwards; reading is still allowed)
+POST {{host}}/api/case-files/{{caseId}}/seal

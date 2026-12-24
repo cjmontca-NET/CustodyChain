@@ -14,6 +14,9 @@ internal sealed class DomainExceptionHandler(IProblemDetailsService problemDetai
         var (status, title) = exception switch
         {
             CaseFileNotFoundException => (StatusCodes.Status404NotFound, "Case file not found"),
+            EvidenceItemNotFoundException => (StatusCodes.Status404NotFound, "Evidence item not found"),
+            ConcurrencyConflictException => (StatusCodes.Status409Conflict, "Concurrent modification"),
+            InvalidCustodyTransferException => (StatusCodes.Status422UnprocessableEntity, "Invalid custody transfer"),
             DuplicateEvidenceException => (StatusCodes.Status409Conflict, "Duplicate evidence"),
             CaseFileSealedException => (StatusCodes.Status409Conflict, "Case file is sealed"),
             HashMismatchException => (StatusCodes.Status422UnprocessableEntity, "Hash mismatch"),

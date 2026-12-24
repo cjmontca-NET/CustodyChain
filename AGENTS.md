@@ -160,6 +160,10 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
 ## 12. Current status
 - ✅ Phase 1 (skeleton) done: solution + AppHost (PostgreSQL, Azurite) + Evidence API (create/get case file,
   streaming upload with server-side SHA-256, 409 on duplicates / sealed, ProblemDetails) + unit and Testcontainers
-  integration tests + CI. Actor is the placeholder `anonymous` until phase 5.
-- ⏳ Next: phase 2 (custody log). Also pending from phase 1: `GET /api/evidence/{id}`, `/content`, and `/seal` endpoints
-  (see `docs/roadmap.md`).
+  integration tests + CI.
+- ✅ Phase 2 (custody log) done: hash-chained append-only `CustodyEvent` (single global chain, advisory-lock
+  serialised, gapless), DB triggers against UPDATE/DELETE/TRUNCATE, `ChainVerifier` + `GET /api/custody/verify`,
+  events `Registered/Downloaded/Viewed/Transferred/Sealed`, endpoints `evidence/{id}`, `/content` (Range),
+  `/transfer`, `/custody`, `case-files/{id}/seal`, tampering tests against real PostgreSQL, canonical format in
+  `docs/custody-log.md` and an independent Python verifier. Actor is still the placeholder `anonymous` (phase 5).
+- ⏳ Next: phase 3 (smart contract, Foundry). Event hashes (`CustodyEvent.Hash`) are the Merkle leaves of phase 4.

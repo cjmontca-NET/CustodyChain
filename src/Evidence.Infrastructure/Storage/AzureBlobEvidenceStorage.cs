@@ -106,6 +106,10 @@ internal sealed class AzureBlobEvidenceStorage(BlobServiceClient service) : IEvi
     public async Task<bool> ExistsAsync(string container, string blobName, CancellationToken ct) =>
         await service.GetBlobContainerClient(container).GetBlobClient(blobName).ExistsAsync(ct);
 
+    public async Task<Stream> OpenReadAsync(string container, string blobName, CancellationToken ct) =>
+        await service.GetBlobContainerClient(container).GetBlobClient(blobName)
+            .OpenReadAsync(new BlobOpenReadOptions(allowModifications: false), ct);
+
     public async Task DeleteAsync(string container, string blobName, CancellationToken ct) =>
         await service.GetBlobContainerClient(container).GetBlobClient(blobName)
             .DeleteIfExistsAsync(DeleteSnapshotsOption.IncludeSnapshots, cancellationToken: ct);

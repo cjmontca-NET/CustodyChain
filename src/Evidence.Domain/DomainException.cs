@@ -13,3 +13,6 @@ public sealed class DuplicateEvidenceException(string caseFileReference, Sha256H
 /// <summary>Business rule 3: a sealed case file accepts no new evidence.</summary>
 public sealed class CaseFileSealedException(string caseFileReference)
     : DomainException($"Case file {caseFileReference} is sealed and does not accept changes.");
+
+/// <summary>A custody transfer must name a new, different custodian.</summary>
+public sealed class InvalidCustodyTransferException(string message) : DomainException(message);

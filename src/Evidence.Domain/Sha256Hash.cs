@@ -9,6 +9,9 @@ public readonly record struct Sha256Hash
 
     public string Value { get; }
 
+    /// <summary>All zeros: the <c>PreviousHash</c> of the first event of a custody chain.</summary>
+    public static Sha256Hash Zero { get; } = new(new string('0', HexLength));
+
     private Sha256Hash(string value) => Value = value;
 
     public static Sha256Hash FromBytes(ReadOnlySpan<byte> digest)

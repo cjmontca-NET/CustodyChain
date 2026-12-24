@@ -22,11 +22,30 @@ internal sealed class CaseFileRepository(EvidenceDbContext db) : ICaseFileReposi
     public Task<CaseFile?> GetAsync(Guid id, CancellationToken ct) =>
         db.CaseFiles.Include(c => c.Items).SingleOrDefaultAsync(c => c.Id == id, ct);
 
+    public Task<EvidenceItem?> GetEvidenceItemAsync(Guid id, CancellationToken ct) =>
+        db.EvidenceItems.SingleOrDefaultAsync(i => i.Id == id, ct);
+
+    public async Task SaveChangesAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyConflictException();
+        }
+    }
+
     public async Task SaveChangesAsync(CaseFile caseFile, CancellationToken ct)
     {
         try
         {
             await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConcurrencyConflictException();
         }
         catch (DbUpdateException ex) when (
             ex.InnerException is PostgresException { SqlState: UniqueViolation, ConstraintName: { } name }

@@ -16,6 +16,9 @@ public interface IEvidenceStorage
 
     Task<bool> ExistsAsync(string container, string blobName, CancellationToken ct);
 
+    /// <summary>Opens a seekable read stream (needed for HTTP Range requests).</summary>
+    Task<Stream> OpenReadAsync(string container, string blobName, CancellationToken ct);
+
     Task DeleteAsync(string container, string blobName, CancellationToken ct);
 }
 
@@ -28,9 +31,40 @@ public interface ICaseFileRepository
 
     Task<CaseFile?> GetAsync(Guid id, CancellationToken ct);
 
-    /// <summary>Persists changes. Throws <see cref="DuplicateEvidenceException"/> on a unique-hash race.</summary>
+    Task<EvidenceItem?> GetEvidenceItemAsync(Guid id, CancellationToken ct);
+
+    /// <summary>
+    /// Persists changes, including any custody events recorded through <see cref="ICustodyLog"/>, in one
+    /// transaction. Throws <see cref="DuplicateEvidenceException"/> on a unique-hash race.
+    /// </summary>
     Task SaveChangesAsync(CaseFile caseFile, CancellationToken ct);
+
+    /// <summary>Same, for operations that only touch an evidence item.
+    /// Throws <see cref="ConcurrencyConflictException"/> if someone else changed it meanwhile.</summary>
+    Task SaveChangesAsync(CancellationToken ct);
 }
+
+/// <summary>
+/// Append-only, hash-chained custody log. <see cref="Record"/> only stages the event: it is chained
+/// (sequence, previous hash, hash) and written atomically with the business change when the repository saves.
+/// </summary>
+public interface ICustodyLog
+{
+    void Record(CustodyEvent draft);
+
+    /// <summary>Events of one item plus the case-level events (e.g. <c>Sealed</c>) of its case file, in order.</summary>
+    Task<IReadOnlyList<CustodyEvent>> ListForEvidenceAsync(Guid evidenceItemId, Guid caseFileId, CancellationToken ct);
+
+    /// <summary>Re-computes the whole chain from the first event.</summary>
+    Task<ChainVerification> VerifyChainAsync(CancellationToken ct);
+}
+
+public sealed class EvidenceItemNotFoundException(Guid id)
+    : Exception($"Evidence item {id} was not found.");
+
+/// <summary>The row was modified by someone else between read and write (optimistic concurrency).</summary>
+public sealed class ConcurrencyConflictException()
+    : Exception("The resource was modified by another request. Reload it and try again.");
 
 public sealed class CaseFileNotFoundException(Guid id)
     : Exception($"Case file {id} was not found.");

@@ -16,6 +16,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public BlobServiceClient Blobs => new(_azurite.GetConnectionString());
 
+    public string PostgresConnectionString => _postgres.GetConnectionString();
+
     public async ValueTask InitializeAsync() =>
         await Task.WhenAll(_postgres.StartAsync(), _azurite.StartAsync());
 

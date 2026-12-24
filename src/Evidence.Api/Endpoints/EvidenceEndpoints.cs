@@ -1,5 +1,6 @@
 using Evidence.Api.Infrastructure;
 using Evidence.Application;
+using Evidence.Domain;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
@@ -20,7 +21,77 @@ public static class EvidenceEndpoints
             .Accepts<IFormFile>("multipart/form-data")
             .Produces<EvidenceItemResponse>(StatusCodes.Status201Created);
 
+        var evidence = app.MapGroup("/api/evidence").WithTags("Evidence");
+
+        evidence.MapGet("/{id:guid}", async (Guid id, EvidenceUseCases useCases, CancellationToken ct) =>
+            Results.Ok(EvidenceItemResponse.From(await useCases.GetAsync(id, ct))))
+            .WithName("GetEvidence")
+            .Produces<EvidenceItemResponse>();
+
+        evidence.MapGet("/{id:guid}/content", GetContentAsync)
+            .WithName("GetEvidenceContent")
+            .Produces(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status206PartialContent);
+
+        evidence.MapPost("/{id:guid}/transfer", async (
+                Guid id, TransferRequest request, EvidenceUseCases useCases, CancellationToken ct) =>
+            {
+                if (string.IsNullOrWhiteSpace(request.NewCustodian) || request.NewCustodian.Length > 200)
+                {
+                    return Results.ValidationProblem(new Dictionary<string, string[]>
+                    {
+                        [nameof(request.NewCustodian)] = ["New custodian is required (max 200 characters)."],
+                    });
+                }
+
+                var item = await useCases.TransferAsync(id, request.NewCustodian, CaseFileEndpoints.AnonymousActor, ct);
+                return Results.Ok(EvidenceItemResponse.From(item));
+            })
+            .WithName("TransferEvidence")
+            .Produces<EvidenceItemResponse>();
+
+        evidence.MapGet("/{id:guid}/custody", async (Guid id, EvidenceUseCases useCases, CancellationToken ct) =>
+            Results.Ok((await useCases.GetCustodyAsync(id, ct)).Select(CustodyEventResponse.From)))
+            .WithName("GetCustodyLog")
+            .Produces<IEnumerable<CustodyEventResponse>>();
+
+        app.MapGet("/api/custody/verify", async (CustodyUseCases useCases, CancellationToken ct) =>
+            Results.Ok(await useCases.VerifyChainAsync(ct)))
+            .WithTags("Custody")
+            .WithName("VerifyCustodyChain")
+            .Produces<ChainVerification>();
+
         return app;
+    }
+
+    /// <summary>
+    /// Streams the blob with HTTP Range support (video seeking). The SHA-256 is the strong ETag.
+    /// Only the first request of a transfer is logged: follow-up ranges, and conditional requests that
+    /// may be answered with 304, do not create custody events.
+    /// </summary>
+    private static async Task<IResult> GetContentAsync(
+        Guid id, bool? preview, HttpRequest request, EvidenceUseCases useCases, CancellationToken ct)
+    {
+        var isPreview = preview == true;
+        var range = request.GetTypedHeaders().Range;
+        var startsAtBeginning = range is null || range.Ranges.FirstOrDefault()?.From == 0;
+        var conditional = request.Headers.ContainsKey(HeaderNames.IfNoneMatch)
+                          || request.Headers.ContainsKey(HeaderNames.IfModifiedSince);
+
+        var content = await useCases.OpenContentAsync(
+            id,
+            CaseFileEndpoints.AnonymousActor,
+            isPreview ? CustodyAction.Viewed : CustodyAction.Downloaded,
+            recordAccess: startsAtBeginning && !conditional,
+            ct);
+
+        return Results.Stream(
+            content.Stream,
+            content.Item.ContentType,
+            fileDownloadName: isPreview ? null : content.Item.OriginalFileName,
+            lastModified: content.Item.UploadedAt,
+            entityTag: new EntityTagHeaderValue($"\"{content.Item.Sha256.Value}\""),
+            enableRangeProcessing: true);
     }
 
     /// <summary>

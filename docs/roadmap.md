@@ -5,8 +5,8 @@ One pull request per phase, in this order.
 | # | Phase | Status |
 |---|---|---|
 | 1 | **Skeleton**: solution, AppHost (PostgreSQL, Azurite), ServiceDefaults, Evidence API with case files + streaming upload + hash + blob storage, domain tests, CI | ✅ Done |
-| 2 | **Custody log**: hash-chained `CustodyEvent`, append-only enforcement, `/custody` endpoint, chain verification + tampering test | ⏳ Next |
-| 3 | **Smart contract**: Foundry project, `EvidenceAnchor.sol` + full tests, deploy script, CI job for `forge test` | ⬜ |
+| 2 | **Custody log**: hash-chained `CustodyEvent`, append-only enforcement, `/custody` endpoint, chain verification + tampering test | ✅ Done |
+| 3 | **Smart contract**: Foundry project, `EvidenceAnchor.sol` + full tests, deploy script, CI job for `forge test` | ⏳ Next |
 | 4 | **Anchoring**: Anvil in AppHost, auto deploy, C# Merkle tree compatible with OpenZeppelin, worker, verification endpoint, E2E on Anvil | ⬜ |
 | 5 | **Auth**: Keycloak realm, roles, policies, demo users | ⬜ |
 | 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ⬜ |
@@ -14,9 +14,14 @@ One pull request per phase, in this order.
 | 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | ⬜ |
 | 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | ⬜ |
 
-## Deferred from phase 1 (not yet in the API table)
+## Delivered in phase 2 beyond the original bullet
 
-- `GET /api/evidence/{id}` (item metadata) and `GET /api/evidence/{id}/content` (streaming download with Range)
-  — the latter needs the `Downloaded` custody event, so it lands with phase 2.
-- `POST /api/case-files/{id}/seal` — the domain rule exists and is tested; the endpoint needs the `Custodian`
-  role (phase 5) and a `Sealed` custody event (phase 2).
+The endpoints deferred from phase 1 landed here because they produce custody events: `GET /api/evidence/{id}`,
+`GET /api/evidence/{id}/content` (Range), `POST /api/evidence/{id}/transfer` and `POST /api/case-files/{id}/seal`.
+
+## Still open
+
+- Role enforcement (`Custodian` for transfer/seal, `Investigator`/`Custodian` for content, `Auditor` read-only)
+  and the real actor identity — phase 5. Until then the actor is `anonymous` and all endpoints are open.
+- `GET /api/verify/evidence/{id}` / `POST /api/verify/file` (file hash + chain + Merkle proof + on-chain root) — phase 4.
+  `GET /api/custody/verify` is the chain-only building block it will reuse.

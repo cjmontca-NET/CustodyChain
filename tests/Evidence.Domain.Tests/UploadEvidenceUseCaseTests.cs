@@ -7,29 +7,6 @@ public class UploadEvidenceUseCaseTests
 {
     private static readonly Sha256Hash Hash = Sha256Hash.Parse(new string('c', 64));
 
-    private sealed class FakeRepository(CaseFile? caseFile) : ICaseFileRepository
-    {
-        public int Saves { get; private set; }
-        public Task<CaseFileReference> NextReferenceAsync(int year, CancellationToken ct) =>
-            Task.FromResult(CaseFileReference.Create(year, 1));
-        public void Add(CaseFile c) { }
-        public Task<CaseFile?> GetAsync(Guid id, CancellationToken ct) => Task.FromResult(caseFile);
-        public Task SaveChangesAsync(CaseFile c, CancellationToken ct) { Saves++; return Task.CompletedTask; }
-    }
-
-    private sealed class FakeStorage(Sha256Hash hash) : IEvidenceStorage
-    {
-        public List<string> Deleted { get; } = [];
-        public Task<StoredBlob> StoreAsync(string container, Stream content, CancellationToken ct) =>
-            Task.FromResult(new StoredBlob(hash, 42));
-        public Task<bool> ExistsAsync(string container, string blobName, CancellationToken ct) => Task.FromResult(true);
-        public Task DeleteAsync(string container, string blobName, CancellationToken ct)
-        {
-            Deleted.Add(blobName);
-            return Task.CompletedTask;
-        }
-    }
-
     private static CaseFile NewCase() =>
         CaseFile.Create(CaseFileReference.Create(2027, 1), "Case", "ana", DateTimeOffset.UnixEpoch);
 
@@ -41,20 +18,29 @@ public class UploadEvidenceUseCaseTests
     {
         var c = NewCase();
         var repo = new FakeRepository(c);
-        var useCase = new UploadEvidenceUseCase(repo, new FakeStorage(Hash), TimeProvider.System);
+        var log = new FakeCustodyLog();
+        var useCase = new UploadEvidenceUseCase(repo, new FakeStorage(Hash), log, TimeProvider.System);
 
         var item = await useCase.ExecuteAsync(Command(c), TestContext.Current.CancellationToken);
 
         Assert.Equal(Hash, item.Sha256);
         Assert.Equal(42, item.SizeBytes);
         Assert.Equal(1, repo.Saves);
+
+        var registered = Assert.Single(log.Recorded);
+        Assert.Equal(CustodyAction.Registered, registered.Action);
+        Assert.Equal(item.Id, registered.EvidenceItemId);
+        Assert.Equal(c.Id, registered.CaseFileId);
+        Assert.Equal("ana", registered.Actor);
+        Assert.Equal(Hash.Value, registered.GetDetails()["sha256"]);
+        Assert.Equal("42", registered.GetDetails()["sizeBytes"]);
     }
 
     [Fact]
     public async Task Accepts_a_matching_client_hash_case_insensitively()
     {
         var c = NewCase();
-        var useCase = new UploadEvidenceUseCase(new FakeRepository(c), new FakeStorage(Hash), TimeProvider.System);
+        var useCase = new UploadEvidenceUseCase(new FakeRepository(c), new FakeStorage(Hash), new FakeCustodyLog(), TimeProvider.System);
 
         await useCase.ExecuteAsync(Command(c, Hash.Value.ToUpperInvariant()), TestContext.Current.CancellationToken);
 
@@ -67,7 +53,8 @@ public class UploadEvidenceUseCaseTests
         var c = NewCase();
         var storage = new FakeStorage(Hash);
         var repo = new FakeRepository(c);
-        var useCase = new UploadEvidenceUseCase(repo, storage, TimeProvider.System);
+        var log = new FakeCustodyLog();
+        var useCase = new UploadEvidenceUseCase(repo, storage, log, TimeProvider.System);
 
         await Assert.ThrowsAsync<HashMismatchException>(() =>
             useCase.ExecuteAsync(Command(c, new string('0', 64)), TestContext.Current.CancellationToken));
@@ -75,6 +62,7 @@ public class UploadEvidenceUseCaseTests
         Assert.Equal([Hash.Value], storage.Deleted);
         Assert.Equal(0, repo.Saves);
         Assert.Empty(c.Items);
+        Assert.Empty(log.Recorded);
     }
 
     [Fact]
@@ -83,12 +71,14 @@ public class UploadEvidenceUseCaseTests
         var c = NewCase();
         c.AddEvidence("first.pdf", "application/pdf", 42, Hash, "ana", DateTimeOffset.UnixEpoch);
         var storage = new FakeStorage(Hash);
-        var useCase = new UploadEvidenceUseCase(new FakeRepository(c), storage, TimeProvider.System);
+        var log = new FakeCustodyLog();
+        var useCase = new UploadEvidenceUseCase(new FakeRepository(c), storage, log, TimeProvider.System);
 
         await Assert.ThrowsAsync<DuplicateEvidenceException>(() =>
             useCase.ExecuteAsync(Command(c), TestContext.Current.CancellationToken));
 
         Assert.Empty(storage.Deleted);
+        Assert.Empty(log.Recorded);
     }
 
     [Fact]
@@ -97,7 +87,7 @@ public class UploadEvidenceUseCaseTests
         var c = NewCase();
         c.Seal();
         var storage = new FakeStorage(Hash);
-        var useCase = new UploadEvidenceUseCase(new FakeRepository(c), storage, TimeProvider.System);
+        var useCase = new UploadEvidenceUseCase(new FakeRepository(c), storage, new FakeCustodyLog(), TimeProvider.System);
 
         await Assert.ThrowsAsync<CaseFileSealedException>(() =>
             useCase.ExecuteAsync(Command(c), TestContext.Current.CancellationToken));
@@ -108,7 +98,7 @@ public class UploadEvidenceUseCaseTests
     [Fact]
     public async Task Unknown_case_file_is_reported() =>
         await Assert.ThrowsAsync<CaseFileNotFoundException>(() =>
-            new UploadEvidenceUseCase(new FakeRepository(null), new FakeStorage(Hash), TimeProvider.System)
+            new UploadEvidenceUseCase(new FakeRepository(null), new FakeStorage(Hash), new FakeCustodyLog(), TimeProvider.System)
                 .ExecuteAsync(new UploadEvidenceCommand(Guid.NewGuid(), "a", "b", Stream.Null, "ana", null),
                     TestContext.Current.CancellationToken));
 }

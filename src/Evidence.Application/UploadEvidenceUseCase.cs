@@ -17,6 +17,7 @@ public sealed record UploadEvidenceCommand(
 public sealed class UploadEvidenceUseCase(
     ICaseFileRepository repository,
     IEvidenceStorage storage,
+    ICustodyLog custodyLog,
     TimeProvider clock)
 {
     public async Task<EvidenceItem> ExecuteAsync(UploadEvidenceCommand command, CancellationToken ct)
@@ -42,9 +43,18 @@ public sealed class UploadEvidenceUseCase(
 
         try
         {
+            var now = clock.GetUtcNow();
             var item = caseFile.AddEvidence(
-                command.FileName, command.ContentType, stored.SizeBytes, stored.Sha256,
-                command.Actor, clock.GetUtcNow());
+                command.FileName, command.ContentType, stored.SizeBytes, stored.Sha256, command.Actor, now);
+            custodyLog.Record(CustodyEvent.Draft(
+                caseFile.Id, item.Id, command.Actor, CustodyAction.Registered, now,
+                new Dictionary<string, string>
+                {
+                    ["contentType"] = item.ContentType,
+                    ["fileName"] = item.OriginalFileName,
+                    ["sha256"] = item.Sha256.Value,
+                    ["sizeBytes"] = item.SizeBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                }));
             await repository.SaveChangesAsync(caseFile, ct);
             return item;
         }

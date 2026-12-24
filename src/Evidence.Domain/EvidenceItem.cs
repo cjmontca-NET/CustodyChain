@@ -22,6 +22,7 @@ public sealed class EvidenceItem
         DateTimeOffset uploadedAt,
         Guid? derivedFromId)
     {
+        CurrentCustodian = uploadedBy;
         Id = id;
         CaseFileId = caseFileId;
         OriginalFileName = originalFileName;
@@ -45,6 +46,9 @@ public sealed class EvidenceItem
     public string BlobName { get; private set; } = string.Empty;
 
     public string UploadedBy { get; private set; } = string.Empty;
+
+    /// <summary>Who is responsible for the item right now (starts as the uploader).</summary>
+    public string CurrentCustodian { get; private set; } = string.Empty;
     public DateTimeOffset UploadedAt { get; private set; }
 
     /// <summary>Accepted classification (set only after human approval, phase 6).</summary>
@@ -55,4 +59,23 @@ public sealed class EvidenceItem
 
     /// <summary>Original item this one was derived from (redaction), if any.</summary>
     public Guid? DerivedFromId { get; private set; }
+
+    /// <summary>Hands the item to another custodian and returns the previous one.</summary>
+    public string TransferTo(string newCustodian)
+    {
+        if (string.IsNullOrWhiteSpace(newCustodian))
+        {
+            throw new InvalidCustodyTransferException("The new custodian is required.");
+        }
+
+        newCustodian = newCustodian.Trim();
+        if (string.Equals(newCustodian, CurrentCustodian, StringComparison.Ordinal))
+        {
+            throw new InvalidCustodyTransferException($"{newCustodian} is already the custodian of this item.");
+        }
+
+        var previous = CurrentCustodian;
+        CurrentCustodian = newCustodian;
+        return previous;
+    }
 }

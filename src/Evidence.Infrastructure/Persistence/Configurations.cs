@@ -14,7 +14,8 @@ internal sealed class CaseFileConfiguration : IEntityTypeConfiguration<CaseFile>
         builder.Property(c => c.Reference).HasConversion<CaseFileReferenceConverter>().HasMaxLength(16).IsRequired();
         builder.HasIndex(c => c.Reference).IsUnique();
         builder.Property(c => c.Title).HasMaxLength(300).IsRequired();
-        builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(16);
+        // Concurrency token: two simultaneous seals cannot both succeed (and log two Sealed events).
+        builder.Property(c => c.Status).HasConversion<string>().HasMaxLength(16).IsConcurrencyToken();
         builder.Property(c => c.CreatedBy).HasMaxLength(200).IsRequired();
 
         builder.HasMany(c => c.Items).WithOne().HasForeignKey(i => i.CaseFileId).OnDelete(DeleteBehavior.Restrict);
@@ -34,6 +35,8 @@ internal sealed class EvidenceItemConfiguration : IEntityTypeConfiguration<Evide
         builder.Property(i => i.Sha256).IsRequired();
         builder.Property(i => i.BlobName).HasMaxLength(Sha256Hash.HexLength).IsRequired();
         builder.Property(i => i.UploadedBy).HasMaxLength(200).IsRequired();
+        // Concurrency token: two simultaneous transfers cannot both claim to start from the same custodian.
+        builder.Property(i => i.CurrentCustodian).HasMaxLength(200).IsRequired().IsConcurrencyToken();
         builder.Property(i => i.Classification).HasMaxLength(100);
         builder.Property(i => i.RedactionStatus).HasConversion<string>().HasMaxLength(16);
         builder.PrimitiveCollection(i => i.Tags).HasField("_tags").UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -42,5 +45,28 @@ internal sealed class EvidenceItemConfiguration : IEntityTypeConfiguration<Evide
 
         // Business rule 2, enforced in the database as well: no duplicate hash within a case file.
         builder.HasIndex(i => new { i.CaseFileId, i.Sha256 }).IsUnique();
+    }
+}
+
+internal sealed class CustodyEventConfiguration : IEntityTypeConfiguration<CustodyEvent>
+{
+    public void Configure(EntityTypeBuilder<CustodyEvent> builder)
+    {
+        builder.ToTable("custody_events");
+        builder.HasKey(e => e.Sequence);
+        builder.Property(e => e.Sequence).ValueGeneratedNever(); // assigned under the chain lock: gapless
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.HasIndex(e => e.Id).IsUnique();
+        builder.Property(e => e.Actor).HasMaxLength(200).IsRequired();
+        builder.Property(e => e.Action).HasConversion<string>().HasMaxLength(32);
+        // text, NOT jsonb: jsonb normalises key order/whitespace and would change the bytes that were hashed.
+        builder.Property(e => e.DetailsJson).HasColumnType("text").IsRequired();
+        builder.Property(e => e.PreviousHash).IsRequired();
+        builder.Property(e => e.Hash).IsRequired();
+
+        // One successor per event: the chain cannot fork.
+        builder.HasIndex(e => e.PreviousHash).IsUnique();
+        builder.HasIndex(e => new { e.EvidenceItemId, e.Sequence });
+        builder.HasIndex(e => new { e.CaseFileId, e.Sequence });
     }
 }

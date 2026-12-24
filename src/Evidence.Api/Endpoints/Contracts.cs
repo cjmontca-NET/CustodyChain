@@ -4,6 +4,25 @@ namespace Evidence.Api.Endpoints;
 
 public sealed record CreateCaseFileRequest(string Title);
 
+public sealed record TransferRequest(string NewCustodian);
+
+public sealed record CustodyEventResponse(
+    long Sequence,
+    Guid Id,
+    Guid CaseFileId,
+    Guid? EvidenceItemId,
+    string Actor,
+    string Action,
+    DateTimeOffset OccurredAt,
+    IReadOnlyDictionary<string, string> Details,
+    string PreviousHash,
+    string Hash)
+{
+    public static CustodyEventResponse From(CustodyEvent e) => new(
+        e.Sequence, e.Id, e.CaseFileId, e.EvidenceItemId, e.Actor, e.Action.ToString(),
+        e.OccurredAt, e.GetDetails(), e.PreviousHash.Value, e.Hash.Value);
+}
+
 public sealed record EvidenceItemResponse(
     Guid Id,
     Guid CaseFileId,
@@ -12,6 +31,7 @@ public sealed record EvidenceItemResponse(
     long SizeBytes,
     string Sha256,
     string UploadedBy,
+    string CurrentCustodian,
     DateTimeOffset UploadedAt,
     string? Classification,
     IReadOnlyList<string> Tags,
@@ -20,7 +40,7 @@ public sealed record EvidenceItemResponse(
 {
     public static EvidenceItemResponse From(EvidenceItem i) => new(
         i.Id, i.CaseFileId, i.OriginalFileName, i.ContentType, i.SizeBytes, i.Sha256.Value,
-        i.UploadedBy, i.UploadedAt, i.Classification, i.Tags, i.RedactionStatus.ToString(), i.DerivedFromId);
+        i.UploadedBy, i.CurrentCustodian, i.UploadedAt, i.Classification, i.Tags, i.RedactionStatus.ToString(), i.DerivedFromId);
 }
 
 public sealed record CaseFileResponse(

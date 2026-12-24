@@ -12,11 +12,30 @@ on-chain — never personal data or evidence content.
 
 ## Status
 
-Phase 1 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). Today the system can create case files and
-ingest evidence through a streaming upload that hashes the file server-side. The custody log, blockchain
-anchoring, authentication, AI analysis and the Angular front-end come in the next phases.
+Phase 2 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
+upload that hashes the file server-side, serves it back with HTTP Range support, and records everything that
+happens to it in a **tamper-evident, hash-chained custody log**. Blockchain anchoring, authentication,
+AI analysis and the Angular front-end come in the next phases.
 
-## What phase 1 shows
+## What phase 2 shows
+
+- **Hash-chained, append-only custody log.** Every event carries `PreviousHash` and
+  `Hash = SHA-256(canonical JSON)`; altering, deleting or reordering any past event is detected. Events are
+  written in the same transaction as the change they describe, serialised with an advisory lock so the sequence
+  is gapless. Details: [docs/custody-log.md](docs/custody-log.md).
+- **Append-only enforced at three levels:** no setters / `SaveChanges` guard in code, `BEFORE UPDATE/DELETE/TRUNCATE`
+  triggers in PostgreSQL, and hash-chain verification (`GET /api/custody/verify`).
+- **Tampering tests against a real database:** the attacker switches the trigger off and edits, deletes or
+  "carefully forges" events; the chain reports exactly where it breaks.
+- **Independent verification:** a canonical, language-neutral JSON format and a 60-line
+  [Python verifier](docs/examples/verify_custody_log.py) (standard library only) that recomputes the hashes from
+  the API output.
+- **Content streaming with Range** (video seeking) where only the first request of a transfer is logged
+  (`Downloaded` / `Viewed`), the SHA-256 is the strong `ETag`, and sealed case files can still be read.
+- **Optimistic concurrency** on sealing and custody transfers, so two simultaneous requests cannot both succeed
+  and log contradictory events.
+
+## What phase 1 showed
 
 - **Streaming upload with on-the-fly SHA-256.** The multipart body is read with `MultipartReader` straight into
   Azure Blob Storage through a hashing stream; nothing is buffered in memory or on disk, so large files are cheap.
@@ -36,9 +55,9 @@ anchoring, authentication, AI analysis and the Angular front-end come in the nex
 |---|---|
 | `src/CustodyChain.AppHost` | Aspire 17 orchestration: PostgreSQL, Azurite, Evidence API |
 | `src/CustodyChain.ServiceDefaults` | OpenTelemetry, health checks (`/health`, `/alive`), resilience, service discovery |
-| `src/Evidence.Domain` | `CaseFile` aggregate, `EvidenceItem`, value objects (`Sha256Hash`, `CaseFileReference`) — pure C# |
-| `src/Evidence.Application` | Use cases and ports (`IEvidenceStorage`, `ICaseFileRepository`), `HashingReadStream` |
-| `src/Evidence.Infrastructure` | EF Core (PostgreSQL) + migrations, Azure Blob adapter |
+| `src/Evidence.Domain` | `CaseFile` aggregate, `EvidenceItem`, `CustodyEvent` + `ChainVerifier` (hash chain), value objects — pure C# |
+| `src/Evidence.Application` | Use cases and ports (`IEvidenceStorage`, `ICaseFileRepository`, `ICustodyLog`), `HashingReadStream` |
+| `src/Evidence.Infrastructure` | EF Core (PostgreSQL) + migrations (incl. append-only triggers), custody log, Azure Blob adapter |
 | `src/Evidence.Api` | Minimal APIs, ProblemDetails mapping, OpenAPI/Scalar |
 | `tests/Evidence.Domain.Tests` | Domain + application unit tests (fakes, no containers) |
 | `tests/Evidence.Api.IntegrationTests` | Real API against PostgreSQL + Azurite via Testcontainers |
@@ -59,15 +78,27 @@ dotnet build          # 0 warnings (TreatWarningsAsErrors)
 dotnet test           # unit + integration (needs Docker)
 ```
 
-## API (phase 1)
+## API
 
 | Method | Route | Notes |
 |---|---|---|
 | POST | `/api/case-files` | Create a case file (`{ "title": "..." }`) → reference like `CF-2026-000001` |
 | GET | `/api/case-files/{id}` | Metadata + evidence items |
-| POST | `/api/case-files/{id}/evidence` | `multipart/form-data`, first file part is streamed and hashed; optional `X-Content-Sha256` header |
+| POST | `/api/case-files/{id}/evidence` | `multipart/form-data`, first file part is streamed and hashed; optional `X-Content-Sha256` header. Logs `Registered` |
+| POST | `/api/case-files/{id}/seal` | Seals the case file. Logs a case-level `Sealed` event |
+| GET | `/api/evidence/{id}` | Item metadata (never logged) |
+| GET | `/api/evidence/{id}/content` | Streams the file with Range support. Logs `Downloaded`; `?preview=true` serves inline and logs `Viewed` |
+| POST | `/api/evidence/{id}/transfer` | `{ "newCustodian": "..." }`. Logs `Transferred` |
+| GET | `/api/evidence/{id}/custody` | Ordered custody log of the item (plus case-level events) |
+| GET | `/api/custody/verify` | Re-computes the whole hash chain: `isValid`, `eventsChecked`, `firstInvalidSequence`, `reason` |
 
 Authentication/roles arrive in phase 5; until then the actor recorded for every action is `anonymous`.
+
+Try the independent verifier on a real log:
+
+```bash
+curl -s http://localhost:5000/api/evidence/<id>/custody | python3 docs/examples/verify_custody_log.py
+```
 
 ## Conventions
 

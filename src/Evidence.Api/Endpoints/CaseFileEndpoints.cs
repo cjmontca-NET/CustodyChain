@@ -32,6 +32,11 @@ public static class CaseFileEndpoints
         .WithName("GetCaseFile")
         .Produces<CaseFileResponse>();
 
+        group.MapPost("/{id:guid}/seal", async (Guid id, CaseFileUseCases useCases, CancellationToken ct) =>
+            Results.Ok(CaseFileResponse.From(await useCases.SealAsync(id, AnonymousActor, ct))))
+        .WithName("SealCaseFile")
+        .Produces<CaseFileResponse>();
+
         return app;
     }
 }
