@@ -166,4 +166,10 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   events `Registered/Downloaded/Viewed/Transferred/Sealed`, endpoints `evidence/{id}`, `/content` (Range),
   `/transfer`, `/custody`, `case-files/{id}/seal`, tampering tests against real PostgreSQL, canonical format in
   `docs/custody-log.md` and an independent Python verifier. Actor is still the placeholder `anonymous` (phase 5).
-- ⏳ Next: phase 3 (smart contract, Foundry). Event hashes (`CustodyEvent.Hash`) are the Merkle leaves of phase 4.
+- ✅ Phase 3 (smart contract) done: `contracts/` Foundry project (Solidity 0.8.28, OpenZeppelin 5.7.0 and forge-std
+  as git submodules), `EvidenceAnchor.sol` (`anchor`, `getRoot`, `verify`, `leafOf`, `RootAnchored`, custom errors),
+  31 forge tests incl. fuzzing with 100 % coverage of the contract, `script/Deploy.s.sol`, CI job `forge test`.
+  Verified by deploying to a local Anvil. Extra invariants: `fromSeq` ≥ 1, `fromSeq` ≤ `toSeq`, no overlap with the
+  previous batch's range.
+- ⏳ Next: phase 4 (anchoring: Anvil in the AppHost, auto deploy, C# Merkle tree, worker, verification endpoint).
+  Event hashes (`CustodyEvent.Hash`) are the Merkle leaves; the golden leaf vector is in `contracts/test/EvidenceAnchor.t.sol`.

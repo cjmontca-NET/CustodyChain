@@ -17,3 +17,18 @@ jobs:
       - run: dotnet build --no-restore -c Release
       # Integration tests start PostgreSQL and Azurite with Testcontainers (Docker is preinstalled).
       - run: dotnet test --no-build -c Release
+
+  contracts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge fmt --check
+      - run: forge build --sizes
+      - run: forge test -vvv
+      - run: forge coverage --report summary

@@ -12,10 +12,21 @@ on-chain — never personal data or evidence content.
 
 ## Status
 
-Phase 2 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
+Phase 3 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
 upload that hashes the file server-side, serves it back with HTTP Range support, and records everything that
-happens to it in a **tamper-evident, hash-chained custody log**. Blockchain anchoring, authentication,
-AI analysis and the Angular front-end come in the next phases.
+happens to it in a **tamper-evident, hash-chained custody log**. The `EvidenceAnchor` smart contract that will
+store Merkle roots of that log is written and fully tested (phase 3) but not yet wired to the API. Anchoring,
+authentication, AI analysis and the Angular front-end come in the next phases.
+
+## What phase 3 shows
+
+- **`EvidenceAnchor.sol`** (`contracts/`, Solidity 0.8.28, Foundry, OpenZeppelin 5.7): stores only batch Merkle
+  roots and sequence ranges — never personal data or evidence content. `ANCHORER_ROLE` writes, batch ids are
+  strictly increasing, ranges cannot overlap and a root can never be overwritten. `getRoot`, `verify` (OpenZeppelin
+  `MerkleProof`) and `leafOf` (the double-hash leaf convention shared with the C# side in phase 4).
+- **29 unit/fuzz tests + 2 deploy-script tests, 100 % line/statement/branch/function coverage** of the contract.
+- **Deploy script** for Anvil and Arbitrum Sepolia; the key is passed to `forge` and never lives in the repo.
+- Details and how to run it: [contracts/README.md](contracts/README.md).
 
 ## What phase 2 shows
 
@@ -53,6 +64,7 @@ AI analysis and the Angular front-end come in the next phases.
 
 | Project | Responsibility |
 |---|---|
+| `contracts/` | Foundry project: `EvidenceAnchor.sol`, tests, deploy script |
 | `src/CustodyChain.AppHost` | Aspire 17 orchestration: PostgreSQL, Azurite, Evidence API |
 | `src/CustodyChain.ServiceDefaults` | OpenTelemetry, health checks (`/health`, `/alive`), resilience, service discovery |
 | `src/Evidence.Domain` | `CaseFile` aggregate, `EvidenceItem`, `CustodyEvent` + `ChainVerifier` (hash chain), value objects — pure C# |
