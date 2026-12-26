@@ -8,3 +8,6 @@ public sealed class Sha256HashConverter()
 
 public sealed class CaseFileReferenceConverter()
     : ValueConverter<CaseFileReference, string>(r => r.Value, s => CaseFileReference.Parse(s));
+
+public sealed class Bytes32Converter()
+    : ValueConverter<Bytes32, string>(b => b.ToString(), s => Bytes32.Parse(s));

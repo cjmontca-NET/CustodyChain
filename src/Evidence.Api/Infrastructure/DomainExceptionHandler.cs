@@ -22,6 +22,7 @@ internal sealed class DomainExceptionHandler(IProblemDetailsService problemDetai
             HashMismatchException => (StatusCodes.Status422UnprocessableEntity, "Hash mismatch"),
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>
                 (StatusCodes.Status413PayloadTooLarge, "Upload too large"),
+            AnchorRegistryException => (StatusCodes.Status503ServiceUnavailable, "Blockchain unavailable"),
             InvalidUploadException => (StatusCodes.Status400BadRequest, "Invalid upload"),
             _ => (0, null),
         };

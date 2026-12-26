@@ -1,4 +1,5 @@
 using Evidence.Domain;
+using Evidence.Infrastructure.Blockchain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -68,5 +69,36 @@ internal sealed class CustodyEventConfiguration : IEntityTypeConfiguration<Custo
         builder.HasIndex(e => e.PreviousHash).IsUnique();
         builder.HasIndex(e => new { e.EvidenceItemId, e.Sequence });
         builder.HasIndex(e => new { e.CaseFileId, e.Sequence });
+    }
+}
+
+internal sealed class AnchorBatchConfiguration : IEntityTypeConfiguration<AnchorBatch>
+{
+    public void Configure(EntityTypeBuilder<AnchorBatch> builder)
+    {
+        builder.ToTable("anchor_batches", t => t.HasCheckConstraint("ck_anchor_batches_range", "\"FromSequence\" >= 1 AND \"FromSequence\" <= \"ToSequence\""));
+        builder.HasKey(b => b.Id);
+        builder.Property(b => b.Id).ValueGeneratedNever(); // = the on-chain batch id, assigned under the batch lock
+        builder.Property(b => b.MerkleRoot).IsRequired();
+        builder.Property(b => b.ContractAddress).HasMaxLength(42).IsRequired();
+        builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(16);
+        builder.Property(b => b.TxHash).HasMaxLength(66);
+        builder.Property(b => b.LastError).HasMaxLength(1000);
+
+        // Ranges never overlap: they are cut one after another under a lock, and a start is unique.
+        builder.HasIndex(b => b.FromSequence).IsUnique();
+        builder.HasIndex(b => b.ToSequence).IsUnique();
+        builder.HasIndex(b => b.Status);
+    }
+}
+
+internal sealed class AnchorDeploymentConfiguration : IEntityTypeConfiguration<AnchorDeployment>
+{
+    public void Configure(EntityTypeBuilder<AnchorDeployment> builder)
+    {
+        builder.ToTable("anchor_deployments");
+        builder.HasKey(d => new { d.ChainId, d.Address });
+        builder.Property(d => d.Address).HasMaxLength(42);
+        builder.Property(d => d.TxHash).HasMaxLength(66).IsRequired();
     }
 }

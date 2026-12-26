@@ -1,4 +1,5 @@
 using Evidence.Domain;
+using Evidence.Infrastructure.Blockchain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Evidence.Infrastructure.Persistence;
@@ -10,11 +11,16 @@ public sealed class EvidenceDbContext(DbContextOptions<EvidenceDbContext> option
     /// <summary>Arbitrary constant: every writer of the custody chain takes this transaction-scoped lock.</summary>
     private const long CustodyChainLockKey = 0x43555354; // "CUST"
 
+    /// <summary>Held while an anchor batch is cut, so two workers can never reserve overlapping ranges.</summary>
+    public const long AnchorBatchLockKey = 0x414E4348; // "ANCH"
+
     private readonly List<CustodyEvent> _pendingCustodyEvents = [];
 
     public DbSet<CaseFile> CaseFiles => Set<CaseFile>();
     public DbSet<EvidenceItem> EvidenceItems => Set<EvidenceItem>();
     public DbSet<CustodyEvent> CustodyEvents => Set<CustodyEvent>();
+    public DbSet<AnchorBatch> AnchorBatches => Set<AnchorBatch>();
+    public DbSet<AnchorDeployment> AnchorDeployments => Set<AnchorDeployment>();
 
     /// <summary>Stages a draft event. It is chained and inserted by the next <c>SaveChangesAsync</c>.</summary>
     public void StageCustodyEvent(CustodyEvent draft)
@@ -38,6 +44,9 @@ public sealed class EvidenceDbContext(DbContextOptions<EvidenceDbContext> option
         configurationBuilder.Properties<Sha256Hash>()
             .HaveConversion<Sha256HashConverter>()
             .HaveMaxLength(Sha256Hash.HexLength);
+        configurationBuilder.Properties<Bytes32>()
+            .HaveConversion<Bytes32Converter>()
+            .HaveMaxLength(66);
     }
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)

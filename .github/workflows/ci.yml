@@ -31,4 +31,7 @@ jobs:
       - run: forge fmt --check
       - run: forge build --sizes
       - run: forge test -vvv
+      # The .NET worker deploys the bytecode committed in src/Evidence.Infrastructure/Blockchain: it must match the source.
+      - run: ./export-bytecode.sh
+      - run: git diff --exit-code -- ../src/Evidence.Infrastructure/Blockchain/EvidenceAnchor.bytecode
       - run: forge coverage --report summary

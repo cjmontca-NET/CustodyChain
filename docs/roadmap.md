@@ -7,8 +7,8 @@ One pull request per phase, in this order.
 | 1 | **Skeleton**: solution, AppHost (PostgreSQL, Azurite), ServiceDefaults, Evidence API with case files + streaming upload + hash + blob storage, domain tests, CI | ✅ Done |
 | 2 | **Custody log**: hash-chained `CustodyEvent`, append-only enforcement, `/custody` endpoint, chain verification + tampering test | ✅ Done |
 | 3 | **Smart contract**: Foundry project, `EvidenceAnchor.sol` + full tests, deploy script, CI job for `forge test` | ✅ Done |
-| 4 | **Anchoring**: Anvil in AppHost, auto deploy, C# Merkle tree compatible with OpenZeppelin, worker, verification endpoint, E2E on Anvil | ⏳ Next |
-| 5 | **Auth**: Keycloak realm, roles, policies, demo users | ⬜ |
+| 4 | **Anchoring**: Anvil in AppHost, auto deploy, C# Merkle tree compatible with OpenZeppelin, worker, verification endpoint, E2E on Anvil | ✅ Done |
+| 5 | **Auth**: Keycloak realm, roles, policies, demo users | ⏳ Next |
 | 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ⬜ |
 | 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ⬜ |
 | 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | ⬜ |
@@ -25,9 +25,18 @@ Two extra invariants in `anchor` (not in the spec's signature, no spec decision 
 ≤ `toSeq`, and a batch must start after the previous batch's `toSeq`, so anchored ranges never overlap. Plus a pure
 helper `leafOf(eventHash)` so C# and Solidity can be checked against the same golden vector.
 
+## Delivered in phase 4 beyond the original bullet
+
+- `GET /api/verify/evidence/{id}` and `POST /api/verify/file` (planned for phase 4 in the spec's API table).
+- Contract deployment by the worker itself (`Blockchain:DeployIfMissing`, address kept in `anchor_deployments`)
+  instead of a separate deploy step, so the same code path works for Anvil and a public testnet.
+- Contract bytecode embedded from `contracts/` with a CI drift check; `bytecode_hash = "none"` in `foundry.toml`
+  makes the build reproducible.
+
 ## Still open
 
 - Role enforcement (`Custodian` for transfer/seal, `Investigator`/`Custodian` for content, `Auditor` read-only)
   and the real actor identity — phase 5. Until then the actor is `anonymous` and all endpoints are open.
-- `GET /api/verify/evidence/{id}` / `POST /api/verify/file` (file hash + chain + Merkle proof + on-chain root) — phase 4.
-  `GET /api/custody/verify` is the chain-only building block it will reuse.
+- Verification endpoints are anonymous; making Auditor-only configurable comes with auth (phase 5).
+- Verification itself is not logged as a custody event (the spec only lists viewing/downloading).
+- Public testnet deployment and block-explorer links — phase 8.

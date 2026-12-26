@@ -13,6 +13,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="Testcontainers.Azurite" />
+    <PackageReference Include="Nethereum.Web3" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

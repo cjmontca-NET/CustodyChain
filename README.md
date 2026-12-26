@@ -12,11 +12,24 @@ on-chain — never personal data or evidence content.
 
 ## Status
 
-Phase 3 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
+Phase 4 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
 upload that hashes the file server-side, serves it back with HTTP Range support, and records everything that
-happens to it in a **tamper-evident, hash-chained custody log**. The `EvidenceAnchor` smart contract that will
-store Merkle roots of that log is written and fully tested (phase 3) but not yet wired to the API. Anchoring,
-authentication, AI analysis and the Angular front-end come in the next phases.
+happens to it in a **tamper-evident, hash-chained custody log**. A worker batches the log into **Merkle trees and
+anchors their roots on-chain** (`EvidenceAnchor`), so anyone can verify an item, or just a file, **without trusting
+the operator**. Authentication, AI analysis and the Angular front-end come in the next phases.
+
+## What phase 4 shows
+
+- **Anchoring worker** (`Anchoring.Worker`): cuts batches by size or age, stores them as `Pending` in an outbox,
+  sends the root with Nethereum, waits for confirmations. Idempotent and restart-safe: it asks the contract before
+  resending. Metrics and exponential backoff included.
+- **C# Merkle tree compatible with OpenZeppelin**, with its own Keccak-256. Tests build trees in C# and the deployed
+  contract (on Anvil) accepts every proof.
+- **Aspire AppHost** adds an Anvil container; the worker deploys `EvidenceAnchor` on first start.
+- **Public verification** — `GET /api/verify/evidence/{id}` and `POST /api/verify/file` return `Verified` /
+  `Tampered` / `NotYetAnchored` with Merkle proofs. Tests rewrite the whole log tail with recomputed hashes and delete
+  the latest events: the hash chain alone is fooled, **the on-chain root is not**.
+- Details: [docs/anchoring.md](docs/anchoring.md).
 
 ## What phase 3 shows
 
@@ -65,14 +78,15 @@ authentication, AI analysis and the Angular front-end come in the next phases.
 | Project | Responsibility |
 |---|---|
 | `contracts/` | Foundry project: `EvidenceAnchor.sol`, tests, deploy script |
-| `src/CustodyChain.AppHost` | Aspire 17 orchestration: PostgreSQL, Azurite, Evidence API |
+| `src/CustodyChain.AppHost` | Aspire 17 orchestration: PostgreSQL, Azurite, Anvil, Evidence API, Anchoring Worker |
+| `src/Anchoring.Worker` | `BackgroundService`: batches custody events, anchors Merkle roots, confirms |
 | `src/CustodyChain.ServiceDefaults` | OpenTelemetry, health checks (`/health`, `/alive`), resilience, service discovery |
-| `src/Evidence.Domain` | `CaseFile` aggregate, `EvidenceItem`, `CustodyEvent` + `ChainVerifier` (hash chain), value objects — pure C# |
+| `src/Evidence.Domain` | `CaseFile` aggregate, `EvidenceItem`, `CustodyEvent` + `ChainVerifier` (hash chain), `MerkleTree`, `AnchorBatch`, Keccak-256 — pure C# |
 | `src/Evidence.Application` | Use cases and ports (`IEvidenceStorage`, `ICaseFileRepository`, `ICustodyLog`), `HashingReadStream` |
-| `src/Evidence.Infrastructure` | EF Core (PostgreSQL) + migrations (incl. append-only triggers), custody log, Azure Blob adapter |
+| `src/Evidence.Infrastructure` | EF Core (PostgreSQL) + migrations (incl. append-only triggers), custody log, outbox, Azure Blob adapter, Nethereum adapter (`IAnchorRegistry`) |
 | `src/Evidence.Api` | Minimal APIs, ProblemDetails mapping, OpenAPI/Scalar |
 | `tests/Evidence.Domain.Tests` | Domain + application unit tests (fakes, no containers) |
-| `tests/Evidence.Api.IntegrationTests` | Real API against PostgreSQL + Azurite via Testcontainers |
+| `tests/Evidence.Api.IntegrationTests` | Real API against PostgreSQL + Azurite + Anvil via Testcontainers |
 
 ## Run it
 
@@ -82,12 +96,14 @@ Requirements: .NET SDK 10, Docker.
 dotnet run --project src/CustodyChain.AppHost
 ```
 
-Open the Aspire dashboard (URL printed in the console), find the `evidence-api` endpoint and browse to
+The first run pulls the Anvil image; the worker deploys the contract and anchors batches every few seconds in
+Development (`Anchoring:MaxBatchAge`). Open the Aspire dashboard (URL printed in the console), find the `evidence-api` endpoint and browse to
 `/scalar/v1` for the API reference, or use [`requests.http`](requests.http).
 
 ```bash
 dotnet build          # 0 warnings (TreatWarningsAsErrors)
 dotnet test           # unit + integration (needs Docker)
+(cd contracts && forge test)   # smart contract; needs `git submodule update --init --recursive`
 ```
 
 ## API
@@ -102,6 +118,8 @@ dotnet test           # unit + integration (needs Docker)
 | GET | `/api/evidence/{id}/content` | Streams the file with Range support. Logs `Downloaded`; `?preview=true` serves inline and logs `Viewed` |
 | POST | `/api/evidence/{id}/transfer` | `{ "newCustodian": "..." }`. Logs `Transferred` |
 | GET | `/api/evidence/{id}/custody` | Ordered custody log of the item (plus case-level events) |
+| GET | `/api/verify/evidence/{id}` | Full report: file hash, hash chain, Merkle proofs against the on-chain roots → `Verified` / `Tampered` / `NotYetAnchored` |
+| POST | `/api/verify/file` | Upload a file (hashed, never stored) → is it registered? verified? |
 | GET | `/api/custody/verify` | Re-computes the whole hash chain: `isValid`, `eventsChecked`, `firstInvalidSequence`, `reason` |
 
 Authentication/roles arrive in phase 5; until then the actor recorded for every action is `anonymous`.

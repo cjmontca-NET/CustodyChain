@@ -171,5 +171,9 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   31 forge tests incl. fuzzing with 100 % coverage of the contract, `script/Deploy.s.sol`, CI job `forge test`.
   Verified by deploying to a local Anvil. Extra invariants: `fromSeq` ≥ 1, `fromSeq` ≤ `toSeq`, no overlap with the
   previous batch's range.
-- ⏳ Next: phase 4 (anchoring: Anvil in the AppHost, auto deploy, C# Merkle tree, worker, verification endpoint).
-  Event hashes (`CustodyEvent.Hash`) are the Merkle leaves; the golden leaf vector is in `contracts/test/EvidenceAnchor.t.sol`.
+- ✅ Phase 4 (anchoring) done: C# `MerkleTree` (OpenZeppelin-compatible, own Keccak-256), `AnchorBatch` outbox
+  (`anchor_batches`, `anchor_deployments`), `Anchoring.Worker` (size/age batching, Nethereum adapter, confirmations,
+  idempotent crash recovery, Polly backoff, metrics), Anvil container in the AppHost with automatic contract deploy,
+  `GET /api/verify/evidence/{id}` + `POST /api/verify/file` (`Verified`/`Tampered`/`NotYetAnchored` with Merkle proofs),
+  E2E tests on Anvil incl. tail-rewrite and truncation attacks. See `docs/anchoring.md`.
+- ⏳ Next: phase 5 (Keycloak realm, roles `Investigator`/`Custodian`/`Auditor`, JWT policies, real actor instead of `anonymous`).

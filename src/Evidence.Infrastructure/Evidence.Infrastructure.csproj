@@ -7,5 +7,11 @@
     <PackageReference Include="Aspire.Azure.Storage.Blobs" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+    <PackageReference Include="Nethereum.Web3" />
+    <PackageReference Include="Microsoft.Extensions.Resilience" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Creation bytecode of contracts/src/EvidenceAnchor.sol, refreshed by contracts/export-bytecode.sh. -->
+    <EmbeddedResource Include="Blockchain\EvidenceAnchor.bytecode" LogicalName="EvidenceAnchor.bytecode" />
   </ItemGroup>
 </Project>

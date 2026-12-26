@@ -18,11 +18,29 @@ internal sealed class CustodyLog(EvidenceDbContext db) : ICustodyLog
             .OrderBy(e => e.Sequence)
             .ToListAsync(ct);
 
-    public async Task<ChainVerification> VerifyChainAsync(CancellationToken ct)
-    {
-        var verifier = new ChainVerifier();
-        long after = 0;
+    public Task<ChainVerification> VerifyChainAsync(CancellationToken ct) =>
+        VerifyAsync(new ChainVerifier(), 0, ct);
 
+    public async Task<ChainVerification> VerifyChainFromAsync(long fromSequence, CancellationToken ct)
+    {
+        var start = await db.CustodyEvents.AsNoTracking().SingleOrDefaultAsync(e => e.Sequence == fromSequence, ct);
+        if (start is null)
+        {
+            return new ChainVerification(false, 0, fromSequence, ChainFailure.SequenceGap);
+        }
+
+        // The first event's own PreviousHash is the starting point: integrity is proven from this event onwards.
+        return await VerifyAsync(ChainVerifier.StartingAfter(fromSequence - 1, start.PreviousHash), fromSequence - 1, ct);
+    }
+
+    public async Task<IReadOnlyList<CustodyEvent>> ListRangeAsync(long fromSequence, long toSequence, CancellationToken ct) =>
+        await db.CustodyEvents.AsNoTracking()
+            .Where(e => e.Sequence >= fromSequence && e.Sequence <= toSequence)
+            .OrderBy(e => e.Sequence)
+            .ToListAsync(ct);
+
+    private async Task<ChainVerification> VerifyAsync(ChainVerifier verifier, long after, CancellationToken ct)
+    {
         while (!verifier.HasFailed)
         {
             // Keyset pagination: constant memory however long the chain is.

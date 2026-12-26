@@ -12,6 +12,8 @@ internal sealed class FakeRepository(CaseFile? caseFile) : ICaseFileRepository
     public Task<CaseFile?> GetAsync(Guid id, CancellationToken ct) => Task.FromResult(caseFile);
     public Task<EvidenceItem?> GetEvidenceItemAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(caseFile?.Items.SingleOrDefault(i => i.Id == id));
+    public Task<IReadOnlyList<EvidenceItem>> FindEvidenceByHashAsync(Sha256Hash hash, int limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<EvidenceItem>>(caseFile?.Items.Where(i => i.Sha256 == hash).Take(limit).ToList() ?? []);
     public Task SaveChangesAsync(CaseFile c, CancellationToken ct) => SaveChangesAsync(ct);
     public Task SaveChangesAsync(CancellationToken ct) { Saves++; return Task.CompletedTask; }
 }
@@ -43,4 +45,8 @@ internal sealed class FakeCustodyLog : ICustodyLog
         Task.FromResult<IReadOnlyList<CustodyEvent>>(Recorded);
     public Task<ChainVerification> VerifyChainAsync(CancellationToken ct) =>
         Task.FromResult(new ChainVerification(true, Recorded.Count, null, null));
+    public Task<ChainVerification> VerifyChainFromAsync(long fromSequence, CancellationToken ct) =>
+        Task.FromResult(new ChainVerification(true, Recorded.Count, null, null));
+    public Task<IReadOnlyList<CustodyEvent>> ListRangeAsync(long fromSequence, long toSequence, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<CustodyEvent>>(Recorded.Where(e => e.Sequence >= fromSequence && e.Sequence <= toSequence).ToList());
 }

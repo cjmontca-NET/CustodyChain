@@ -33,6 +33,9 @@ public interface ICaseFileRepository
 
     Task<EvidenceItem?> GetEvidenceItemAsync(Guid id, CancellationToken ct);
 
+    /// <summary>Items (in any case file) whose content has this SHA-256, oldest first.</summary>
+    Task<IReadOnlyList<EvidenceItem>> FindEvidenceByHashAsync(Sha256Hash hash, int limit, CancellationToken ct);
+
     /// <summary>
     /// Persists changes, including any custody events recorded through <see cref="ICustodyLog"/>, in one
     /// transaction. Throws <see cref="DuplicateEvidenceException"/> on a unique-hash race.
@@ -57,6 +60,15 @@ public interface ICustodyLog
 
     /// <summary>Re-computes the whole chain from the first event.</summary>
     Task<ChainVerification> VerifyChainAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Re-computes the chain from <paramref name="fromSequence"/> to the latest event. The starting event's own
+    /// <c>PreviousHash</c> is taken as given: integrity is proven <em>from</em> that event onwards.
+    /// </summary>
+    Task<ChainVerification> VerifyChainFromAsync(long fromSequence, CancellationToken ct);
+
+    /// <summary>Events <paramref name="fromSequence"/>..<paramref name="toSequence"/> (inclusive) in order. Missing rows are simply absent.</summary>
+    Task<IReadOnlyList<CustodyEvent>> ListRangeAsync(long fromSequence, long toSequence, CancellationToken ct);
 }
 
 public sealed class EvidenceItemNotFoundException(Guid id)

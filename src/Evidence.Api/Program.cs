@@ -1,6 +1,7 @@
 using Evidence.Api.Endpoints;
 using Evidence.Api.Infrastructure;
 using Evidence.Infrastructure;
+using System.Text.Json.Serialization;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,8 @@ builder.AddEvidenceInfrastructure();
 
 builder.Services.Configure<UploadOptions>(builder.Configuration.GetSection(UploadOptions.SectionName));
 builder.Services.AddProblemDetails();
+// Enums (verification status, anchor state...) travel as readable strings.
+builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddExceptionHandler<DomainExceptionHandler>();
 builder.Services.AddOpenApi();
 
@@ -28,6 +31,7 @@ if (app.Environment.IsDevelopment())
 app.MapDefaultEndpoints();
 app.MapCaseFileEndpoints();
 app.MapEvidenceEndpoints();
+app.MapVerifyEndpoints();
 
 await app.RunAsync();
 

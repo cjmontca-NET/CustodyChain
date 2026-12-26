@@ -28,6 +28,12 @@ unchanged. Golden vector (used by the Solidity test and, in phase 4, by the C# t
 eventHash 0x00…01  →  leaf 0xb5d9d894133a730aa651ef62d26b0ffa846233c74177a591a4a896adfda97d22
 ```
 
+## Bytecode for the .NET worker
+
+`./export-bytecode.sh` writes the creation bytecode to `src/Evidence.Infrastructure/Blockchain/EvidenceAnchor.bytecode`
+(embedded in the worker so it can deploy the contract). Run it whenever `src/EvidenceAnchor.sol` changes; CI fails if the
+committed file is stale.
+
 ## Commands
 
 ```bash

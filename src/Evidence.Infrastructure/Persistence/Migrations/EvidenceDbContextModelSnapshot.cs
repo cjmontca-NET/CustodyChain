@@ -24,6 +24,74 @@ namespace Evidence.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence("case_file_reference_seq");
 
+            modelBuilder.Entity("Evidence.Domain.AnchorBatch", b =>
+                {
+                    b.Property<long>("Id")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("BlockNumber")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ChainId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ContractAddress")
+                        .IsRequired()
+                        .HasMaxLength(42)
+                        .HasColumnType("character varying(42)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("FromSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("MerkleRoot")
+                        .IsRequired()
+                        .HasMaxLength(66)
+                        .HasColumnType("character varying(66)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("ToSequence")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TxHash")
+                        .HasMaxLength(66)
+                        .HasColumnType("character varying(66)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FromSequence")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("ToSequence")
+                        .IsUnique();
+
+                    b.ToTable("anchor_batches", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_anchor_batches_range", "\"FromSequence\" >= 1 AND \"FromSequence\" <= \"ToSequence\"");
+                        });
+                });
+
             modelBuilder.Entity("Evidence.Domain.CaseFile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -186,6 +254,28 @@ namespace Evidence.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("evidence_items", (string)null);
+                });
+
+            modelBuilder.Entity("Evidence.Infrastructure.Blockchain.AnchorDeployment", b =>
+                {
+                    b.Property<long>("ChainId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(42)
+                        .HasColumnType("character varying(42)");
+
+                    b.Property<DateTimeOffset>("DeployedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TxHash")
+                        .IsRequired()
+                        .HasMaxLength(66)
+                        .HasColumnType("character varying(66)");
+
+                    b.HasKey("ChainId", "Address");
+
+                    b.ToTable("anchor_deployments", (string)null);
                 });
 
             modelBuilder.Entity("Evidence.Domain.EvidenceItem", b =>

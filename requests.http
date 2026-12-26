@@ -63,3 +63,19 @@ GET {{host}}/api/custody/verify
 
 ### Seal the case file (no new evidence afterwards; reading is still allowed)
 POST {{host}}/api/case-files/{{caseId}}/seal
+
+### ---- Phase 4: verification (the worker anchors in the background; in Development within ~15 s) ----
+
+### Full verification report of an item: Verified / Tampered / NotYetAnchored + Merkle proofs
+GET {{host}}/api/verify/evidence/{{evidenceId}}
+
+### Is this file registered? (the file is hashed while it streams in and never stored)
+POST {{host}}/api/verify/file
+Content-Type: multipart/form-data; boundary=cc
+
+--cc
+Content-Disposition: form-data; name="file"; filename="evidence.bin"
+Content-Type: application/octet-stream
+
+< ./some-file.bin
+--cc--

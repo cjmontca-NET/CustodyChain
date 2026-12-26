@@ -25,6 +25,13 @@ internal sealed class CaseFileRepository(EvidenceDbContext db) : ICaseFileReposi
     public Task<EvidenceItem?> GetEvidenceItemAsync(Guid id, CancellationToken ct) =>
         db.EvidenceItems.SingleOrDefaultAsync(i => i.Id == id, ct);
 
+    public async Task<IReadOnlyList<EvidenceItem>> FindEvidenceByHashAsync(Sha256Hash hash, int limit, CancellationToken ct) =>
+        await db.EvidenceItems.AsNoTracking()
+            .Where(i => i.Sha256 == hash)
+            .OrderBy(i => i.UploadedAt)
+            .Take(limit)
+            .ToListAsync(ct);
+
     public async Task SaveChangesAsync(CancellationToken ct)
     {
         try

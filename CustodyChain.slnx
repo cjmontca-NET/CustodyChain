@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Anchoring.Worker/Anchoring.Worker.csproj" />
     <Project Path="src/CustodyChain.AppHost/CustodyChain.AppHost.csproj" />
     <Project Path="src/CustodyChain.ServiceDefaults/CustodyChain.ServiceDefaults.csproj" />
     <Project Path="src/Evidence.Api/Evidence.Api.csproj" />

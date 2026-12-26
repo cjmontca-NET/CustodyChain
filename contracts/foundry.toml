@@ -8,6 +8,9 @@ solc_version = "0.8.28"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
+# Reproducible bytecode: no metadata hash, so the .NET side can embed it and CI can detect drift.
+bytecode_hash = "none"
+cbor_metadata = false
 remappings = [
     "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
     "forge-std/=lib/forge-std/src/",
