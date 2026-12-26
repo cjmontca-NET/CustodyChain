@@ -30,21 +30,40 @@ var analysisApi = builder.AddDotnetProject("analysis-api", "../Analysis.Api")
     .WithReference(chat)
     .WaitFor(chat);
 
-// Local EVM node. State is kept in a volume so deployed contracts and anchored roots survive restarts together
-// with the PostgreSQL volume (otherwise the database would point at a chain that no longer has them).
-var anvil = builder.AddContainer("anvil", "ghcr.io/foundry-rs/foundry", "latest")
-    .WithEntrypoint("anvil")
-    .WithArgs("--host", "0.0.0.0", "--state", "/anvil-data/state.json", "--state-interval", "10")
-    .WithVolume("custodychain-anvil-data", "/anvil-data")
-    .WithHttpEndpoint(targetPort: 8545, name: "rpc");
-var anvilRpc = anvil.GetEndpoint("rpc");
+// Which chain anchors the custody log. By default a local Anvil node (state kept in a volume so deployed contracts and
+// anchored roots survive restarts together with the PostgreSQL volume). Defining the parameter
+// Parameters:blockchain-rpc-url (plus the secret blockchain-private-key) switches to a public network such as
+// Arbitrum Sepolia and no Anvil container is started. See docs/testnet.md.
+var publicChain = !string.IsNullOrWhiteSpace(builder.Configuration["Parameters:blockchain-rpc-url"]);
+
+IResourceBuilder<ContainerResource>? anvil = null;
+IResourceBuilder<ParameterResource>? chainRpc = null;
+IResourceBuilder<ParameterResource>? chainKey = null;
+EndpointReference? anvilRpc = null;
+if (publicChain)
+{
+    // The RPC URL often embeds an API key, so it is a secret too. Neither value is ever written to the repo.
+    chainRpc = builder.AddParameter("blockchain-rpc-url", secret: true);
+    chainKey = builder.AddParameter("blockchain-private-key", secret: true);
+}
+else
+{
+    anvil = builder.AddContainer("anvil", "ghcr.io/foundry-rs/foundry", "latest")
+        .WithEntrypoint("anvil")
+        .WithArgs("--host", "0.0.0.0", "--state", "/anvil-data/state.json", "--state-interval", "10")
+        .WithVolume("custodychain-anvil-data", "/anvil-data")
+        .WithHttpEndpoint(targetPort: 8545, name: "rpc");
+    anvilRpc = anvil.GetEndpoint("rpc");
+}
+
+// Optional: an already deployed EvidenceAnchor (e.g. the one in the README). Without it the worker deploys its own.
+var contractAddress = builder.Configuration["Parameters:blockchain-contract-address"];
 
 var evidenceApi = builder.AddDotnetProject("evidence-api", "../Evidence.Api")
     .WithReference(evidenceDb)
     .WithReference(blobs)
     .WithReference(keycloak)
     .WithReference(analysisApi)
-    .WithEnvironment("Blockchain__RpcUrl", anvilRpc)
     .WaitFor(evidenceDb)
     .WaitFor(blobs)
     .WaitFor(keycloak)
@@ -53,12 +72,33 @@ var evidenceApi = builder.AddDotnetProject("evidence-api", "../Evidence.Api")
 // Deploys the contract on first start (DeployIfMissing), then batches custody events and anchors their Merkle root.
 var anchoringWorker = builder.AddDotnetProject("anchoring-worker", "../Anchoring.Worker")
     .WithReference(evidenceDb)
-    .WithEnvironment("Blockchain__RpcUrl", anvilRpc)
-    .WithEnvironment("Blockchain__PrivateKey", AnvilDevPrivateKey)
-    .WithEnvironment("Blockchain__DeployIfMissing", "true")
     .WaitFor(evidenceDb)
-    .WaitFor(evidenceApi) // the API applies the migrations in Development
-    .WaitFor(anvil);
+    .WaitFor(evidenceApi); // the API applies the migrations in Development
+
+if (publicChain)
+{
+    evidenceApi.WithEnvironment("Blockchain__RpcUrl", chainRpc!);
+    anchoringWorker
+        .WithEnvironment("Blockchain__RpcUrl", chainRpc!)
+        .WithEnvironment("Blockchain__PrivateKey", chainKey!)
+        // Spending test ether on a deployment is only done when no address was given.
+        .WithEnvironment("Blockchain__DeployIfMissing", string.IsNullOrWhiteSpace(contractAddress) ? "true" : "false");
+}
+else
+{
+    evidenceApi.WithEnvironment("Blockchain__RpcUrl", anvilRpc!);
+    anchoringWorker
+        .WithEnvironment("Blockchain__RpcUrl", anvilRpc!)
+        .WithEnvironment("Blockchain__PrivateKey", AnvilDevPrivateKey)
+        .WithEnvironment("Blockchain__DeployIfMissing", "true")
+        .WaitFor(anvil!);
+}
+
+if (!string.IsNullOrWhiteSpace(contractAddress))
+{
+    evidenceApi.WithEnvironment("Blockchain__ContractAddress", contractAddress);
+    anchoringWorker.WithEnvironment("Blockchain__ContractAddress", contractAddress);
+}
 
 if (builder.Environment.IsDevelopment())
 {

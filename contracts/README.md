@@ -56,5 +56,5 @@ forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast \
 ```
 
 Optional `ADMIN` / `ANCHORER` environment variables choose who gets each role (default: the deployer). For a public
-testnet use a keystore (`--account`) and an RPC URL kept in your environment — **never commit keys or RPC URLs with
+testnet use a keystore (`--account`) and an RPC URL kept in your environment (step by step, incl. source verification on Arbiscan: [../docs/testnet.md](../docs/testnet.md)) — **never commit keys or RPC URLs with
 API keys**.

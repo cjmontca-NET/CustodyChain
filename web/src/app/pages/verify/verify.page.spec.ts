@@ -23,6 +23,7 @@ const report = (status: VerificationReport['status']): VerificationReport => ({
       merkle: {
         batchId: 7, chainId: 31337, contractAddress: '0xC0', txHash: '0xTX', blockNumber: 12, leaf: '0xL',
         proof: ['0x1', '0x2'], computedRoot: '0xR', onChainRoot: '0xR', valid: true,
+        contractUrl: null, transactionUrl: null,
       },
     },
     { sequence: 4, eventId: 'e4', action: 'Viewed', eventHash: 'h4', state: 'NotYetAnchored', merkle: null, problem: null },
@@ -62,6 +63,30 @@ describe('VerifyPage', () => {
     expect(text).toContain('intact');
     expect(text).toContain('Batch 7');
     expect(text).toContain('proof of 2 hashes');
+  });
+
+  it('links the contract and transaction to the block explorer when the chain has one', async () => {
+    const r = report('Verified');
+    r.events[0].merkle!.contractUrl = 'https://sepolia.arbiscan.io/address/0xC0';
+    r.events[0].merkle!.transactionUrl = 'https://sepolia.arbiscan.io/tx/0xTX';
+    const fixture = setup({ verifyEvidence: () => of(r) }, 'abc');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a[target=_blank]'));
+    expect(links.map((a) => a.href)).toEqual([
+      'https://sepolia.arbiscan.io/address/0xC0',
+      'https://sepolia.arbiscan.io/tx/0xTX',
+    ]);
+    expect(links.every((a) => a.rel.includes('noopener'))).toBe(true);
+  });
+
+  it('shows no explorer link on a local chain', async () => {
+    const fixture = setup({ verifyEvidence: () => of(report('Verified')) }, 'abc');
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('a[target=_blank]').length).toBe(0);
   });
 
   it('shows Tampered with the reason the chain broke', async () => {

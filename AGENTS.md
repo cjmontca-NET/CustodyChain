@@ -192,5 +192,8 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   custody timeline, public verification page, proposals inbox; added to the AppHost with `Aspire.Hosting.JavaScript`
   (`ng serve` on 4200 proxying `/api`); new read endpoints `GET /api/case-files` and `GET /api/proposals/pending`; CI
   job for the front-end. See `docs/frontend.md`.
-- ⏳ Next: phase 8 (public testnet: Arbitrum Sepolia configuration, deployed contract address in the README, block
-  explorer links).
+- 🟡 Phase 8 (public testnet) code done: AppHost switches from Anvil to a public network via optional parameters
+  (`blockchain-rpc-url`, `blockchain-private-key`, `blockchain-contract-address`, user secrets), explorer links
+  (`contractUrl`/`transactionUrl`) in verification proofs and the verify page, runbook in `docs/testnet.md`. The
+  contract is **not yet deployed**: needs the owner's funded wallet; then fill the address in README and `docs/testnet.md`.
+- ⏳ Next: phase 9 (polish: README with GIF, architecture doc, ADRs, demo script).

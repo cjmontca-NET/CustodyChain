@@ -29,7 +29,9 @@ public sealed record MerkleProofReport(
     IReadOnlyList<string> Proof,
     string ComputedRoot,
     string OnChainRoot,
-    bool Valid);
+    bool Valid,
+    string? ContractUrl = null,
+    string? TransactionUrl = null);
 
 public enum EventAnchorState
 {
@@ -193,7 +195,9 @@ public sealed class VerificationUseCases(
         var report = new MerkleProofReport(
             batch.Id, batch.ChainId, batch.ContractAddress, batch.TxHash ?? string.Empty, batch.BlockNumber ?? 0,
             leaf.ToString(), proof.Select(p => p.ToString()).ToList(),
-            evidence.Tree.Root.ToString(), evidence.OnChain.Root.ToString(), valid);
+            evidence.Tree.Root.ToString(), evidence.OnChain.Root.ToString(), valid,
+            BlockExplorer.ContractUrl(batch.ChainId, batch.ContractAddress),
+            BlockExplorer.TransactionUrl(batch.ChainId, batch.TxHash ?? string.Empty));
 
         return valid
             ? Result(EventAnchorState.Anchored, report)

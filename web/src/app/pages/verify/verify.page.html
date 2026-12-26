@@ -89,9 +89,19 @@
                     <dt>Chain id</dt>
                     <dd>{{ m.chainId }}</dd>
                     <dt>Contract</dt>
-                    <dd class="mono">{{ m.contractAddress }}</dd>
+                    <dd class="mono">
+                      {{ m.contractAddress }}
+                      @if (m.contractUrl; as url) {
+                        <a [href]="url" target="_blank" rel="noopener noreferrer">View on explorer ↗</a>
+                      }
+                    </dd>
                     <dt>Transaction</dt>
-                    <dd class="mono">{{ m.txHash }}</dd>
+                    <dd class="mono">
+                      {{ m.txHash }}
+                      @if (m.transactionUrl; as url) {
+                        <a [href]="url" target="_blank" rel="noopener noreferrer">View on explorer ↗</a>
+                      }
+                    </dd>
                     <dt>Leaf</dt>
                     <dd class="mono">{{ m.leaf }}</dd>
                     <dt>Computed root</dt>

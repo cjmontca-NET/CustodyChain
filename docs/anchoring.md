@@ -89,7 +89,7 @@ What each attack looks like:
 
 Limits, honestly: events newer than the last confirmed batch are only protected by the hash chain until they are
 anchored (`NotYetAnchored`); and `Verified` is only as strong as the chain the contract lives on (a local Anvil proves
-the mechanics, Arbitrum Sepolia in phase 8 gives public, independent evidence). If the node is unreachable the API
+the mechanics, Arbitrum Sepolia gives public, independent evidence: see [testnet.md](testnet.md)). If the node is unreachable the API
 answers `503`, never a false `Verified`; items with nothing anchored do not need the node at all.
 
 ## Configuration
@@ -104,6 +104,9 @@ answers `503`, never a false `Verified`; items with nothing anchored do not need
 
 The contract bytecode is embedded from `contracts/` (`contracts/export-bytecode.sh` → `EvidenceAnchor.bytecode`);
 CI re-exports it and fails if the committed file is stale.
+
+On a chain with a public explorer (Arbitrum One/Sepolia) each proof also carries `contractUrl` and `transactionUrl`; they are `null`
+on Anvil. Running against a public network: [testnet.md](testnet.md).
 
 Local Anvil keeps its state in a Docker volume so deployed contracts survive restarts together with PostgreSQL. If you
 wipe one volume, wipe the other (otherwise the database points to a chain that no longer has its batches and

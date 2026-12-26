@@ -102,6 +102,9 @@ export interface MerkleProof {
   computedRoot: string;
   onChainRoot: string;
   valid: boolean;
+  /** Block explorer pages; null on chains without a public explorer (local Anvil). */
+  contractUrl: string | null;
+  transactionUrl: string | null;
 }
 
 export interface EventAnchorCheck {

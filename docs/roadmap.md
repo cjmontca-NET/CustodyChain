@@ -11,7 +11,7 @@ One pull request per phase, in this order.
 | 5 | **Auth**: Keycloak realm, roles, policies, demo users | ✅ Done |
 | 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ✅ Done |
 | 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ✅ Done |
-| 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | ⬜ |
+| 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | 🟡 Code and docs done; the deployment itself needs the owner's funded wallet |
 | 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | ⬜ |
 
 ## Delivered in phase 2 beyond the original bullet
@@ -48,6 +48,14 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
   check: the redaction offsets are pinned to the hash of the extracted text.
 - A new analysis supersedes the pending proposals of the item (`Superseded` status).
 
+## Delivered in phase 8
+
+- AppHost can target a public network (`Parameters:blockchain-rpc-url` / `blockchain-private-key` /
+  `blockchain-contract-address`, kept in user secrets); without them it starts Anvil as before.
+- `BlockExplorer` (pure, tested) turns chain id + address/tx into Arbiscan links; verification proofs carry
+  `contractUrl` / `transactionUrl` and the verify page shows "View on explorer".
+- Runbook with two accounts (cold admin, hot anchorer) and source verification on Arbiscan: [testnet.md](testnet.md).
+
 ## Delivered in phase 7 beyond the original bullet
 
 - `GET /api/case-files` and `GET /api/proposals/pending`: the spec's API table had no way to list case files or to
@@ -71,4 +79,5 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
   rewrite history, but two different people could in theory reuse a freed username. Revisit if users become mutable.
 - The worker has no identity of its own (it has no HTTP surface); service-to-service auth is out of scope.
 - Verification itself is not logged as a custody event (the spec only lists viewing/downloading).
-- Public testnet deployment and block-explorer links — phase 8.
+- The contract is **not deployed on Arbitrum Sepolia yet**: it needs a wallet with test ETH that only the owner has. Follow
+  [testnet.md](testnet.md), then fill in the address there and in the README.

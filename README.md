@@ -12,13 +12,25 @@ on-chain — never personal data or evidence content.
 
 ## Status
 
-Phase 7 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
+Phase 8 of 9 is done in code (the testnet deployment itself is pending) — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
 upload that hashes the file server-side, serves it back with HTTP Range support, and records everything that
 happens to it in a **tamper-evident, hash-chained custody log**. A worker batches the log into **Merkle trees and
 anchors their roots on-chain** (`EvidenceAnchor`), so anyone can verify an item, or just a file, **without trusting
 the operator**. Access is controlled by **Keycloak** (roles `Investigator`, `Custodian`, `Auditor`) and every custody
 event records the signed-in user. An **AI agent proposes** a category and the personal data to redact, and a Custodian
 **approves** before anything changes. An **Angular app** puts all of it in a browser, including a public verification page.
+
+## What phase 8 shows
+
+- **Public network ready**: the AppHost anchors on a local Anvil by default and on **Arbitrum Sepolia** when you set an
+  RPC URL and an anchorer key as user secrets. The RPC URL and key never touch the repo.
+- **Verifiable by anyone**: every proof links the contract and the transaction on the block explorer, so a third party
+  can check the anchored root without our API.
+- **Deployed contract**: *pending, needs a funded wallet*. Runbook: [docs/testnet.md](docs/testnet.md).
+
+  | Network | Contract | Explorer |
+  |---|---|---|
+  | Arbitrum Sepolia (421614) | `0x…` _not deployed yet_ | `https://sepolia.arbiscan.io/address/<contract>` |
 
 ## What phase 7 shows
 
