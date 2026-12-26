@@ -1,4 +1,5 @@
 using Evidence.Api.Infrastructure;
+using Evidence.Api.Security;
 using Evidence.Application;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.WebUtilities;
@@ -10,22 +11,28 @@ namespace Evidence.Api.Endpoints;
 /// <summary>
 /// Public verification: anyone can check an item or a file without trusting the operator. The report carries the
 /// Merkle proofs, so a third party can repeat the last step directly against the contract (<c>verify</c>).
-/// Auditor / anonymous access becomes configurable with the auth phase.
+/// Checking a registered item is anonymous by default and can be restricted to signed-in users with
+/// <c>Verification:AllowAnonymous=false</c>; checking a file is always anonymous.
 /// </summary>
 public static class VerifyEndpoints
 {
     public static IEndpointRouteBuilder MapVerifyEndpoints(this IEndpointRouteBuilder app)
     {
         var verify = app.MapGroup("/api/verify").WithTags("Verification");
+        var allowAnonymous = app.ServiceProvider.GetRequiredService<IConfiguration>()
+            .GetValue(AuthenticationExtensions.AllowAnonymousVerificationKey, true);
 
-        verify.MapGet("/evidence/{id:guid}", async (Guid id, VerificationUseCases useCases, CancellationToken ct) =>
+        var evidence = verify.MapGet("/evidence/{id:guid}", async (Guid id, VerificationUseCases useCases, CancellationToken ct) =>
                 Results.Ok(await useCases.VerifyEvidenceAsync(id, ct)))
             .WithName("VerifyEvidence")
             .Produces<VerificationReport>()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
 
+        _ = allowAnonymous ? evidence.AllowAnonymous() : evidence.RequireAuthorization(Policies.Verify);
+
         verify.MapPost("/file", VerifyFileAsync)
+            .AllowAnonymous()
             .WithName("VerifyFile")
             .DisableAntiforgery()
             .Accepts<IFormFile>("multipart/form-data")

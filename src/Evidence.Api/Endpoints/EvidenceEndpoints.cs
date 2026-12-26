@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Evidence.Api.Infrastructure;
+using Evidence.Api.Security;
 using Evidence.Application;
 using Evidence.Domain;
 using Microsoft.AspNetCore.Http.Features;
@@ -16,6 +18,7 @@ public static class EvidenceEndpoints
     {
         app.MapPost("/api/case-files/{id:guid}/evidence", UploadAsync)
             .WithTags("Evidence")
+            .RequireAuthorization(Policies.Register)
             .WithName("UploadEvidence")
             .DisableAntiforgery()
             .Accepts<IFormFile>("multipart/form-data")
@@ -25,16 +28,18 @@ public static class EvidenceEndpoints
 
         evidence.MapGet("/{id:guid}", async (Guid id, EvidenceUseCases useCases, CancellationToken ct) =>
             Results.Ok(EvidenceItemResponse.From(await useCases.GetAsync(id, ct))))
+            .RequireAuthorization(Policies.ReadMetadata)
             .WithName("GetEvidence")
             .Produces<EvidenceItemResponse>();
 
         evidence.MapGet("/{id:guid}/content", GetContentAsync)
+            .RequireAuthorization(Policies.ReadContent)
             .WithName("GetEvidenceContent")
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status206PartialContent);
 
         evidence.MapPost("/{id:guid}/transfer", async (
-                Guid id, TransferRequest request, EvidenceUseCases useCases, CancellationToken ct) =>
+                Guid id, TransferRequest request, ClaimsPrincipal user, EvidenceUseCases useCases, CancellationToken ct) =>
             {
                 if (string.IsNullOrWhiteSpace(request.NewCustodian) || request.NewCustodian.Length > 200)
                 {
@@ -44,20 +49,23 @@ public static class EvidenceEndpoints
                     });
                 }
 
-                var item = await useCases.TransferAsync(id, request.NewCustodian, CaseFileEndpoints.AnonymousActor, ct);
+                var item = await useCases.TransferAsync(id, request.NewCustodian, user.GetActor(), ct);
                 return Results.Ok(EvidenceItemResponse.From(item));
             })
+            .RequireAuthorization(Policies.ChangeCustody)
             .WithName("TransferEvidence")
             .Produces<EvidenceItemResponse>();
 
         evidence.MapGet("/{id:guid}/custody", async (Guid id, EvidenceUseCases useCases, CancellationToken ct) =>
             Results.Ok((await useCases.GetCustodyAsync(id, ct)).Select(CustodyEventResponse.From)))
+            .RequireAuthorization(Policies.ReadMetadata)
             .WithName("GetCustodyLog")
             .Produces<IEnumerable<CustodyEventResponse>>();
 
         app.MapGet("/api/custody/verify", async (CustodyUseCases useCases, CancellationToken ct) =>
             Results.Ok(await useCases.VerifyChainAsync(ct)))
             .WithTags("Custody")
+            .RequireAuthorization(Policies.ReadMetadata)
             .WithName("VerifyCustodyChain")
             .Produces<ChainVerification>();
 
@@ -70,7 +78,7 @@ public static class EvidenceEndpoints
     /// may be answered with 304, do not create custody events.
     /// </summary>
     private static async Task<IResult> GetContentAsync(
-        Guid id, bool? preview, HttpRequest request, EvidenceUseCases useCases, CancellationToken ct)
+        Guid id, bool? preview, HttpRequest request, ClaimsPrincipal user, EvidenceUseCases useCases, CancellationToken ct)
     {
         var isPreview = preview == true;
         var range = request.GetTypedHeaders().Range;
@@ -80,7 +88,7 @@ public static class EvidenceEndpoints
 
         var content = await useCases.OpenContentAsync(
             id,
-            CaseFileEndpoints.AnonymousActor,
+            user.GetActor(),
             isPreview ? CustodyAction.Viewed : CustodyAction.Downloaded,
             recordAccess: startsAtBeginning && !conditional,
             ct);
@@ -101,6 +109,7 @@ public static class EvidenceEndpoints
     private static async Task<IResult> UploadAsync(
         Guid id,
         HttpRequest request,
+        ClaimsPrincipal user,
         UploadEvidenceUseCase useCase,
         IOptions<UploadOptions> options,
         CancellationToken ct)
@@ -139,7 +148,7 @@ public static class EvidenceEndpoints
                 fileName,
                 section.ContentType ?? "application/octet-stream",
                 section.Body,
-                CaseFileEndpoints.AnonymousActor,
+                user.GetActor(),
                 request.Headers[ClientHashHeader].FirstOrDefault()), ct);
 
             return Results.Created($"/api/evidence/{item.Id}", EvidenceItemResponse.From(item));

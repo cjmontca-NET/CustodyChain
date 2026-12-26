@@ -1,10 +1,33 @@
 # Works with the VS Code REST Client / JetBrains HTTP client.
 # Replace the port with the one shown for `evidence-api` in the Aspire dashboard.
 @host = http://localhost:5080
+# Keycloak runs on a fixed port (8080) under the AppHost. Demo users: investigator / custodian / auditor, password "demo".
+@keycloak = http://localhost:8080
+
+### Sign in as the investigator (creates case files, uploads, views)
+# @name loginInvestigator
+POST {{keycloak}}/realms/custodychain/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=custodychain-dev&username=investigator&password=demo
+
+###
+@investigatorToken = {{loginInvestigator.response.body.$.access_token}}
+
+### Sign in as the custodian (transfers custody, seals case files)
+# @name loginCustodian
+POST {{keycloak}}/realms/custodychain/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=custodychain-dev&username=custodian&password=demo
+
+###
+@custodianToken = {{loginCustodian.response.body.$.access_token}}
 
 ### Create a case file
 # @name createCase
 POST {{host}}/api/case-files
+Authorization: Bearer {{investigatorToken}}
 Content-Type: application/json
 
 { "title": "Inspection 2027/42 - warehouse" }
@@ -14,9 +37,11 @@ Content-Type: application/json
 
 ### Get the case file with its evidence
 GET {{host}}/api/case-files/{{caseId}}
+Authorization: Bearer {{investigatorToken}}
 
 ### Upload evidence (streamed; the server computes the SHA-256)
 POST {{host}}/api/case-files/{{caseId}}/evidence
+Authorization: Bearer {{investigatorToken}}
 Content-Type: multipart/form-data; boundary=----custody
 
 ------custody
@@ -28,6 +53,7 @@ Sample evidence content
 
 ### Same upload with a client-side hash to compare (422 if it does not match)
 POST {{host}}/api/case-files/{{caseId}}/evidence
+Authorization: Bearer {{investigatorToken}}
 X-Content-Sha256: 0000000000000000000000000000000000000000000000000000000000000000
 Content-Type: multipart/form-data; boundary=----custody
 
@@ -41,28 +67,34 @@ Sample evidence content
 ### Download the evidence (logs a Downloaded event). Use ?preview=true for an inline view (logs Viewed)
 # @name uploaded
 GET {{host}}/api/case-files/{{caseId}}
+Authorization: Bearer {{investigatorToken}}
 
 ###
 @evidenceId = {{uploaded.response.body.$.items[0].id}}
 
 ### Range request (video seeking): only a request starting at byte 0 is logged
 GET {{host}}/api/evidence/{{evidenceId}}/content
+Authorization: Bearer {{investigatorToken}}
 Range: bytes=0-9
 
 ### Transfer custody
 POST {{host}}/api/evidence/{{evidenceId}}/transfer
+Authorization: Bearer {{custodianToken}}
 Content-Type: application/json
 
 { "newCustodian": "carlos" }
 
 ### Custody log of the item (ordered, hash-linked)
 GET {{host}}/api/evidence/{{evidenceId}}/custody
+Authorization: Bearer {{investigatorToken}}
 
 ### Verify the whole hash chain
 GET {{host}}/api/custody/verify
+Authorization: Bearer {{investigatorToken}}
 
 ### Seal the case file (no new evidence afterwards; reading is still allowed)
 POST {{host}}/api/case-files/{{caseId}}/seal
+Authorization: Bearer {{custodianToken}}
 
 ### ---- Phase 4: verification (the worker anchors in the background; in Development within ~15 s) ----
 

@@ -23,7 +23,7 @@ namespace Evidence.Api.IntegrationTests;
 public sealed class AnchoringTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.As(TestUsers.Investigator);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -262,7 +262,7 @@ public sealed class AnchoringTests(ApiFactory factory) : IClassFixture<ApiFactor
             var edited = report.Events.Single(e => e.Sequence == victim);
             Assert.Equal(EventAnchorState.Tampered, edited.State);
 
-            await ExecuteAsync(c, $"UPDATE custody_events SET \"Actor\" = 'anonymous' WHERE \"Sequence\" = {victim}");
+            await ExecuteAsync(c, $"UPDATE custody_events SET \"Actor\" = 'investigator' WHERE \"Sequence\" = {victim}");
         });
 
         Assert.Equal(VerificationStatus.Verified, (await VerifyAsync(item.Id)).Status);

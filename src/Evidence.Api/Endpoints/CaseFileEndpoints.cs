@@ -1,17 +1,16 @@
+using System.Security.Claims;
+using Evidence.Api.Security;
 using Evidence.Application;
 
 namespace Evidence.Api.Endpoints;
 
 public static class CaseFileEndpoints
 {
-    // Phase 5 replaces this placeholder with the authenticated Keycloak user.
-    internal const string AnonymousActor = "anonymous";
-
     public static IEndpointRouteBuilder MapCaseFileEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/case-files").WithTags("Case files");
 
-        group.MapPost("/", async (CreateCaseFileRequest request, CaseFileUseCases useCases, CancellationToken ct) =>
+        group.MapPost("/", async (CreateCaseFileRequest request, ClaimsPrincipal user, CaseFileUseCases useCases, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Length > 300)
             {
@@ -21,19 +20,22 @@ public static class CaseFileEndpoints
                 });
             }
 
-            var caseFile = await useCases.CreateAsync(request.Title, AnonymousActor, ct);
+            var caseFile = await useCases.CreateAsync(request.Title, user.GetActor(), ct);
             return Results.Created($"/api/case-files/{caseFile.Id}", CaseFileResponse.From(caseFile));
         })
+        .RequireAuthorization(Policies.Register)
         .WithName("CreateCaseFile")
         .Produces<CaseFileResponse>(StatusCodes.Status201Created);
 
         group.MapGet("/{id:guid}", async (Guid id, CaseFileUseCases useCases, CancellationToken ct) =>
             Results.Ok(CaseFileResponse.From(await useCases.GetAsync(id, ct))))
+        .RequireAuthorization(Policies.ReadMetadata)
         .WithName("GetCaseFile")
         .Produces<CaseFileResponse>();
 
-        group.MapPost("/{id:guid}/seal", async (Guid id, CaseFileUseCases useCases, CancellationToken ct) =>
-            Results.Ok(CaseFileResponse.From(await useCases.SealAsync(id, AnonymousActor, ct))))
+        group.MapPost("/{id:guid}/seal", async (Guid id, ClaimsPrincipal user, CaseFileUseCases useCases, CancellationToken ct) =>
+            Results.Ok(CaseFileResponse.From(await useCases.SealAsync(id, user.GetActor(), ct))))
+        .RequireAuthorization(Policies.ChangeCustody)
         .WithName("SealCaseFile")
         .Produces<CaseFileResponse>();
 

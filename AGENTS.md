@@ -176,4 +176,10 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   idempotent crash recovery, Polly backoff, metrics), Anvil container in the AppHost with automatic contract deploy,
   `GET /api/verify/evidence/{id}` + `POST /api/verify/file` (`Verified`/`Tampered`/`NotYetAnchored` with Merkle proofs),
   E2E tests on Anvil incl. tail-rewrite and truncation attacks. See `docs/anchoring.md`.
-- ⏳ Next: phase 5 (Keycloak realm, roles `Investigator`/`Custodian`/`Auditor`, JWT policies, real actor instead of `anonymous`).
+- ✅ Phase 5 (auth) done: Keycloak in the AppHost (port 8080) importing `keycloak/realm-export.json` (roles
+  `Investigator`/`Custodian`/`Auditor`, demo users, PKCE client for the SPA, password-grant client for scripts/tests),
+  JWT bearer via `Aspire.Keycloak.Authentication`, one policy per capability, secure-by-default fallback policy,
+  actor = token `preferred_username`, `Verification:AllowAnonymous` (default true), tests against a real Keycloak
+  container. See `docs/auth.md`.
+- ⏳ Next: phase 6 (Analysis API with the Agent Framework + Ollama, regex PII validators, proposals + human approval,
+  derived redacted items).

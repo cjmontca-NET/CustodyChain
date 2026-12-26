@@ -10,7 +10,7 @@ namespace Evidence.Api.IntegrationTests;
 public sealed partial class EvidenceUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.As(TestUsers.Investigator);
 
     private async Task<CaseFileResponse> CreateCaseFileAsync(string title = "Inspection 2027/42")
     {

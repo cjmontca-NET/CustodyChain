@@ -11,8 +11,11 @@ using Testcontainers.PostgreSql;
 
 namespace Evidence.Api.IntegrationTests;
 
-/// <summary>Boots the real API against throw-away PostgreSQL, Azurite and Anvil (local EVM node) containers.</summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+/// <summary>
+/// Boots the real API against throw-away PostgreSQL, Azurite and Anvil (local EVM node) containers, and the
+/// shared Keycloak that issues the tokens.
+/// </summary>
+public sealed class ApiFactory(KeycloakFixture keycloak) : WebApplicationFactory<Program>, IAsyncLifetime
 {
     /// <summary>Anvil's first well-known development account (public, worthless outside a local node).</summary>
     public const string AnvilPrivateKey = "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
@@ -44,6 +47,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:evidencedb", _postgres.GetConnectionString());
         builder.UseSetting("ConnectionStrings:blobs", _azurite.GetConnectionString());
         builder.UseSetting("Evidence:Upload:MaxFileSizeBytes", (50 * 1024 * 1024).ToString());
+        // Aspire resolves the "keycloak" service through configuration; here it points at the test container.
+        builder.UseSetting("services:keycloak:http:0", keycloak.BaseUrl);
         builder.UseSetting("Blockchain:RpcUrl", AnvilRpcUrl);
         builder.UseSetting("Blockchain:PrivateKey", AnvilPrivateKey);
         builder.UseSetting("Blockchain:DeployIfMissing", "true");
@@ -58,6 +63,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             TransactionLostAfter = TimeSpan.FromSeconds(1),
         }));
     }
+
+    /// <summary>A client that sends a real Keycloak token for the given demo user (see <see cref="TestUsers"/>).</summary>
+    public HttpClient As(string username) => CreateDefaultClient(new BearerTokenHandler(keycloak, username));
+
+    /// <summary>A client without credentials.</summary>
+    public HttpClient Anonymous() => CreateClient();
 
     /// <summary>Deploys the contract (if needed) and runs the anchoring service until it has nothing left to do.</summary>
     public async Task<AnchoringRun> AnchorAllAsync(CancellationToken ct)

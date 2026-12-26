@@ -12,7 +12,7 @@ namespace Evidence.Api.IntegrationTests;
 public sealed class CustodyTamperingTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.As(TestUsers.Investigator);
 
     private async Task<List<long>> SeedFourEventsAsync()
     {
@@ -62,7 +62,7 @@ public sealed class CustodyTamperingTests(ApiFactory factory) : IClassFixture<Ap
             Assert.Equal(victim, broken.FirstInvalidSequence);
             Assert.Equal(ChainFailure.HashMismatch, broken.Reason);
 
-            await ExecuteAsync(c, $"UPDATE custody_events SET \"Actor\" = 'anonymous' WHERE \"Sequence\" = {victim}");
+            await ExecuteAsync(c, $"UPDATE custody_events SET \"Actor\" = 'investigator' WHERE \"Sequence\" = {victim}");
         });
 
         Assert.True((await _client.VerifyChainAsync()).IsValid);

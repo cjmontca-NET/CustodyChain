@@ -76,11 +76,11 @@ public static class Extensions
         // Exposed in Development only: health details must not leak in production.
         if (app.Environment.IsDevelopment())
         {
-            app.MapHealthChecks(HealthEndpointPath);
+            app.MapHealthChecks(HealthEndpointPath).AllowAnonymous();
             app.MapHealthChecks(AlivenessEndpointPath, new HealthCheckOptions
             {
                 Predicate = r => r.Tags.Contains("live"),
-            });
+            }).AllowAnonymous();
         }
 
         return app;

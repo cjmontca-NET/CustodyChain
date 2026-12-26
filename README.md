@@ -12,11 +12,24 @@ on-chain — never personal data or evidence content.
 
 ## Status
 
-Phase 4 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
+Phase 5 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
 upload that hashes the file server-side, serves it back with HTTP Range support, and records everything that
 happens to it in a **tamper-evident, hash-chained custody log**. A worker batches the log into **Merkle trees and
 anchors their roots on-chain** (`EvidenceAnchor`), so anyone can verify an item, or just a file, **without trusting
-the operator**. Authentication, AI analysis and the Angular front-end come in the next phases.
+the operator**. Access is controlled by **Keycloak** (roles `Investigator`, `Custodian`, `Auditor`) and every custody
+event now records the signed-in user. AI analysis and the Angular front-end come in the next phases.
+
+## What phase 5 shows
+
+- **Keycloak in the AppHost** with a committed realm (`keycloak/realm-export.json`): three roles, three demo users,
+  a PKCE client for the future Angular app and a password-grant client for scripts and tests.
+- **JWT bearer + one policy per capability** on every endpoint, secure by default (the fallback policy requires a
+  signed-in user). Auditors read and verify but never touch the content; only Custodians transfer or seal.
+- **Real actor**: the custody log records the token's username instead of `anonymous`.
+- **Verification stays public** (`Verification:AllowAnonymous`, default `true`; file checks are always public).
+- Tests run against a **real Keycloak container** importing the same realm: role matrix, forged tokens, ProblemDetails
+  for 401/403 and "a denied request leaves no custody event".
+- Details: [docs/auth.md](docs/auth.md).
 
 ## What phase 4 shows
 
@@ -98,7 +111,8 @@ dotnet run --project src/CustodyChain.AppHost
 
 The first run pulls the Anvil image; the worker deploys the contract and anchors batches every few seconds in
 Development (`Anchoring:MaxBatchAge`). Open the Aspire dashboard (URL printed in the console), find the `evidence-api` endpoint and browse to
-`/scalar/v1` for the API reference, or use [`requests.http`](requests.http).
+`/scalar/v1` for the API reference, or use [`requests.http`](requests.http). Keycloak listens on port 8080; sign in
+as `investigator`, `custodian` or `auditor` (password `demo`, development realm only).
 
 ```bash
 dotnet build          # 0 warnings (TreatWarningsAsErrors)
@@ -108,26 +122,27 @@ dotnet test           # unit + integration (needs Docker)
 
 ## API
 
-| Method | Route | Notes |
-|---|---|---|
-| POST | `/api/case-files` | Create a case file (`{ "title": "..." }`) → reference like `CF-2026-000001` |
-| GET | `/api/case-files/{id}` | Metadata + evidence items |
-| POST | `/api/case-files/{id}/evidence` | `multipart/form-data`, first file part is streamed and hashed; optional `X-Content-Sha256` header. Logs `Registered` |
-| POST | `/api/case-files/{id}/seal` | Seals the case file. Logs a case-level `Sealed` event |
-| GET | `/api/evidence/{id}` | Item metadata (never logged) |
-| GET | `/api/evidence/{id}/content` | Streams the file with Range support. Logs `Downloaded`; `?preview=true` serves inline and logs `Viewed` |
-| POST | `/api/evidence/{id}/transfer` | `{ "newCustodian": "..." }`. Logs `Transferred` |
-| GET | `/api/evidence/{id}/custody` | Ordered custody log of the item (plus case-level events) |
-| GET | `/api/verify/evidence/{id}` | Full report: file hash, hash chain, Merkle proofs against the on-chain roots → `Verified` / `Tampered` / `NotYetAnchored` |
-| POST | `/api/verify/file` | Upload a file (hashed, never stored) → is it registered? verified? |
-| GET | `/api/custody/verify` | Re-computes the whole hash chain: `isValid`, `eventsChecked`, `firstInvalidSequence`, `reason` |
+| Method | Route | Role | Notes |
+|---|---|---|---|
+| POST | `/api/case-files` | Investigator | Create a case file (`{ "title": "..." }`) → reference like `CF-2026-000001` |
+| GET | `/api/case-files/{id}` | any role | Metadata + evidence items |
+| POST | `/api/case-files/{id}/evidence` | Investigator | `multipart/form-data`, first file part is streamed and hashed; optional `X-Content-Sha256` header. Logs `Registered` |
+| POST | `/api/case-files/{id}/seal` | Custodian | Seals the case file. Logs a case-level `Sealed` event |
+| GET | `/api/evidence/{id}` | any role | Item metadata (never logged) |
+| GET | `/api/evidence/{id}/content` | Investigator, Custodian | Streams the file with Range support. Logs `Downloaded`; `?preview=true` serves inline and logs `Viewed` |
+| POST | `/api/evidence/{id}/transfer` | Custodian | `{ "newCustodian": "..." }`. Logs `Transferred` |
+| GET | `/api/evidence/{id}/custody` | any role | Ordered custody log of the item (plus case-level events) |
+| GET | `/api/verify/evidence/{id}` | anonymous (configurable) | Full report: file hash, hash chain, Merkle proofs against the on-chain roots → `Verified` / `Tampered` / `NotYetAnchored` |
+| POST | `/api/verify/file` | anonymous | Upload a file (hashed, never stored) → is it registered? verified? |
+| GET | `/api/custody/verify` | any role | Re-computes the whole hash chain: `isValid`, `eventsChecked`, `firstInvalidSequence`, `reason` |
 
-Authentication/roles arrive in phase 5; until then the actor recorded for every action is `anonymous`.
+Every route needs a bearer token except the two verification routes (see [docs/auth.md](docs/auth.md)). The actor
+recorded for each action is the token's `preferred_username`.
 
 Try the independent verifier on a real log:
 
 ```bash
-curl -s http://localhost:5000/api/evidence/<id>/custody | python3 docs/examples/verify_custody_log.py
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:5000/api/evidence/<id>/custody | python3 docs/examples/verify_custody_log.py
 ```
 
 ## Conventions

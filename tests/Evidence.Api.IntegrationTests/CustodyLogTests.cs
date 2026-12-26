@@ -10,7 +10,8 @@ namespace Evidence.Api.IntegrationTests;
 public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
-    private readonly HttpClient _client = factory.CreateClient();
+    private readonly HttpClient _client = factory.As(TestUsers.Investigator);
+    private readonly HttpClient _custodian = factory.As(TestUsers.Custodian);
 
     private static string Sha256Hex(byte[] data) => Convert.ToHexStringLower(SHA256.HashData(data));
 
@@ -34,7 +35,7 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.Equal("Registered", e.Action);
         Assert.Equal(item.Id, e.EvidenceItemId);
         Assert.Equal(caseFile.Id, e.CaseFileId);
-        Assert.Equal("anonymous", e.Actor);
+        Assert.Equal("investigator", e.Actor);
         Assert.Equal(Sha256Hex(content), e.Details["sha256"]);
         Assert.Equal("2048", e.Details["sizeBytes"]);
         Assert.Equal("report.pdf", e.Details["fileName"]);
@@ -147,9 +148,9 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Transfer_changes_the_custodian_and_logs_it()
     {
         var (_, item, _) = await NewItemAsync();
-        Assert.Equal("anonymous", item.CurrentCustodian);
+        Assert.Equal("investigator", item.CurrentCustodian);
 
-        var response = await _client.PostAsJsonAsync($"/api/evidence/{item.Id}/transfer", new TransferRequest("carlos"), Ct);
+        var response = await _custodian.PostAsJsonAsync($"/api/evidence/{item.Id}/transfer", new TransferRequest("carlos"), Ct);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("carlos", (await response.Content.ReadFromJsonAsync<EvidenceItemResponse>(Ct))!.CurrentCustodian);
@@ -158,7 +159,7 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         var transferred = (await _client.GetCustodyAsync(item.Id))[1];
         Assert.Equal("Transferred", transferred.Action);
-        Assert.Equal("anonymous", transferred.Details["from"]);
+        Assert.Equal("investigator", transferred.Details["from"]);
         Assert.Equal("carlos", transferred.Details["to"]);
     }
 
@@ -167,8 +168,8 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var (_, item, _) = await NewItemAsync();
 
-        var same = await _client.PostAsJsonAsync($"/api/evidence/{item.Id}/transfer", new TransferRequest("anonymous"), Ct);
-        var blank = await _client.PostAsJsonAsync($"/api/evidence/{item.Id}/transfer", new TransferRequest("  "), Ct);
+        var same = await _custodian.PostAsJsonAsync($"/api/evidence/{item.Id}/transfer", new TransferRequest("investigator"), Ct);
+        var blank = await _custodian.PostAsJsonAsync($"/api/evidence/{item.Id}/transfer", new TransferRequest("  "), Ct);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, same.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, blank.StatusCode);
@@ -180,14 +181,14 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var (caseFile, item, content) = await NewItemAsync();
 
-        var seal = await _client.PostAsync($"/api/case-files/{caseFile.Id}/seal", null, Ct);
+        var seal = await _custodian.PostAsync($"/api/case-files/{caseFile.Id}/seal", null, Ct);
         Assert.Equal(HttpStatusCode.OK, seal.StatusCode);
         Assert.Equal("Sealed", (await seal.Content.ReadFromJsonAsync<CaseFileResponse>(Ct))!.Status);
 
         // Rule 3: nothing new goes in...
         var upload = await _client.UploadAsync(caseFile.Id, RandomNumberGenerator.GetBytes(64));
         Assert.Equal(HttpStatusCode.Conflict, upload.StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await _client.PostAsync($"/api/case-files/{caseFile.Id}/seal", null, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await _custodian.PostAsync($"/api/case-files/{caseFile.Id}/seal", null, Ct)).StatusCode);
 
         // ...but viewing is still allowed, and logged.
         var view = await _client.GetAsync($"/api/evidence/{item.Id}/content?preview=true", Ct);
@@ -205,7 +206,7 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
         var (caseFile, item, _) = await NewItemAsync();
 
         var results = await Task.WhenAll(Enumerable.Range(0, 4)
-            .Select(_ => _client.PostAsync($"/api/case-files/{caseFile.Id}/seal", null, Ct)));
+            .Select(_ => _custodian.PostAsync($"/api/case-files/{caseFile.Id}/seal", null, Ct)));
 
         Assert.Equal(1, results.Count(r => r.StatusCode == HttpStatusCode.OK));
         Assert.All(results.Where(r => r.StatusCode != HttpStatusCode.OK), r => Assert.Equal(HttpStatusCode.Conflict, r.StatusCode));
@@ -221,8 +222,8 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/evidence/{id}/content", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/evidence/{id}/custody", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
-            (await _client.PostAsJsonAsync($"/api/evidence/{id}/transfer", new TransferRequest("x"), Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _client.PostAsync($"/api/case-files/{id}/seal", null, Ct)).StatusCode);
+            (await _custodian.PostAsJsonAsync($"/api/evidence/{id}/transfer", new TransferRequest("x"), Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _custodian.PostAsync($"/api/case-files/{id}/seal", null, Ct)).StatusCode);
     }
 
     // ---- the chain -------------------------------------------------------------------------------
@@ -232,7 +233,7 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var (_, item, _) = await NewItemAsync();
         await _client.GetAsync($"/api/evidence/{item.Id}/content", Ct);
-        await _client.PostAsJsonAsync($"/api/evidence/{item.Id}/transfer", new TransferRequest("carlos"), Ct);
+        await _custodian.PostAsJsonAsync($"/api/evidence/{item.Id}/transfer", new TransferRequest("carlos"), Ct);
         await _client.GetAsync($"/api/evidence/{item.Id}/content?preview=true", Ct);
 
         var events = await _client.GetCustodyAsync(item.Id);
@@ -254,7 +255,7 @@ public sealed class CustodyLogTests(ApiFactory factory) : IClassFixture<ApiFacto
         var uploads = await Task.WhenAll(Enumerable.Range(0, 12)
             .Select(_ => _client.UploadOkAsync(caseFile.Id, RandomNumberGenerator.GetBytes(512))));
         await Task.WhenAll(uploads.Select(u =>
-            _client.PostAsJsonAsync($"/api/evidence/{u.Id}/transfer", new TransferRequest("carlos"), Ct)));
+            _custodian.PostAsJsonAsync($"/api/evidence/{u.Id}/transfer", new TransferRequest("carlos"), Ct)));
 
         var events = (await Task.WhenAll(uploads.Select(u => _client.GetCustodyAsync(u.Id)))).SelectMany(e => e).ToList();
         Assert.Equal(24, events.Count);

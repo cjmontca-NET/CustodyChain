@@ -24,7 +24,7 @@ Rules worth knowing:
   recorded, and conditional requests (`If-None-Match` / `If-Modified-Since`) are not.
 - `GET /api/evidence/{id}/custody` returns the item's events plus the case-level events (e.g. `Sealed`) of its case file.
 - Transferring is allowed on a sealed case file: rule 3 forbids new evidence and redactions, not moving custody.
-- The actor is the placeholder `anonymous` until authentication arrives in phase 5.
+- The actor is the signed-in user's Keycloak `preferred_username` (see [auth.md](auth.md)).
 
 ## One global chain
 
@@ -59,7 +59,7 @@ Anyone must be able to reproduce the exact bytes, in any language:
 Example (line breaks added for reading; the real input has none):
 
 ```json
-{"action":"Registered","actor":"anonymous","caseFileId":"6f1c…","details":{"contentType":"application/pdf",
+{"action":"Registered","actor":"investigator","caseFileId":"6f1c…","details":{"contentType":"application/pdf",
 "fileName":"report.pdf","sha256":"9a0b…","sizeBytes":"2048"},"evidenceItemId":"c3d4…","id":"0e7a…",
 "occurredAt":"2027-03-01T08:30:15.123456Z","previousHash":"0000…0000","sequence":1}
 ```
@@ -88,7 +88,7 @@ change for every event already written (and anchored), so it requires a versione
 Python standard library only:
 
 ```bash
-curl -s http://localhost:5000/api/evidence/<id>/custody | python3 docs/examples/verify_custody_log.py
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:5000/api/evidence/<id>/custody | python3 docs/examples/verify_custody_log.py
 ```
 
 ## What protects the log

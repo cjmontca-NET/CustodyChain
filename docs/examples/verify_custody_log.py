@@ -4,7 +4,7 @@
 It re-computes every event hash from the fields returned by the API and checks the links between
 consecutive events, without trusting the server's own verification endpoint.
 
-    curl -s http://localhost:5000/api/evidence/<id>/custody | python3 verify_custody_log.py
+    curl -s -H "Authorization: Bearer $TOKEN" http://localhost:5000/api/evidence/<id>/custody | python3 verify_custody_log.py
     python3 verify_custody_log.py events.json
 
 The format it implements is specified in docs/custody-log.md.

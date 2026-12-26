@@ -8,8 +8,8 @@ One pull request per phase, in this order.
 | 2 | **Custody log**: hash-chained `CustodyEvent`, append-only enforcement, `/custody` endpoint, chain verification + tampering test | ✅ Done |
 | 3 | **Smart contract**: Foundry project, `EvidenceAnchor.sol` + full tests, deploy script, CI job for `forge test` | ✅ Done |
 | 4 | **Anchoring**: Anvil in AppHost, auto deploy, C# Merkle tree compatible with OpenZeppelin, worker, verification endpoint, E2E on Anvil | ✅ Done |
-| 5 | **Auth**: Keycloak realm, roles, policies, demo users | ⏳ Next |
-| 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ⬜ |
+| 5 | **Auth**: Keycloak realm, roles, policies, demo users | ✅ Done |
+| 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ⏳ Next |
 | 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ⬜ |
 | 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | ⬜ |
 | 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | ⬜ |
@@ -33,10 +33,17 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
 - Contract bytecode embedded from `contracts/` with a CI drift check; `bytecode_hash = "none"` in `foundry.toml`
   makes the build reproducible.
 
+## Delivered in phase 5 beyond the original bullet
+
+- `Verification:AllowAnonymous` switch for the "Auditor / anonymous (configurable)" row of the API table.
+- Secure-by-default fallback policy, bearer scheme in the OpenAPI document (usable from Scalar) and ProblemDetails
+  for 401/403.
+- A second realm client for scripts and tests (password grant, development only); tests use real Keycloak tokens.
+
 ## Still open
 
-- Role enforcement (`Custodian` for transfer/seal, `Investigator`/`Custodian` for content, `Auditor` read-only)
-  and the real actor identity — phase 5. Until then the actor is `anonymous` and all endpoints are open.
-- Verification endpoints are anonymous; making Auditor-only configurable comes with auth (phase 5).
+- The custody log stores the username, not the immutable Keycloak `sub`; renaming a user in Keycloak would not
+  rewrite history, but two different people could in theory reuse a freed username. Revisit if users become mutable.
+- The worker has no identity of its own (it has no HTTP surface); service-to-service auth is out of scope.
 - Verification itself is not logged as a custody event (the spec only lists viewing/downloading).
 - Public testnet deployment and block-explorer links — phase 8.

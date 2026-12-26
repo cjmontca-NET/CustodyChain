@@ -16,6 +16,10 @@
     <PackageReference Include="Nethereum.Web3" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The very realm the AppHost imports; the Keycloak test container imports it too. -->
+    <Content Include="..\..\keycloak\realm-export.json" Link="keycloak\realm-export.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>
