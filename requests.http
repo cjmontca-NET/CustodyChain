@@ -111,3 +111,35 @@ Content-Type: application/octet-stream
 
 < ./some-file.bin
 --cc--
+
+
+### ---- Phase 6: AI analysis (the model proposes, a custodian approves) ----
+
+### Ask the AI to analyse the item (reads the content: logs Viewed; text and text-based PDF only)
+# @name analysis
+POST {{host}}/api/evidence/{{evidenceId}}/analysis
+Authorization: Bearer {{investigatorToken}}
+
+###
+@classificationId = {{analysis.response.body.$.proposals[?(@.kind=='Classification')].id}}
+@redactionId = {{analysis.response.body.$.proposals[?(@.kind=='Redaction')].id}}
+
+### Proposals of the item (offsets only, never the personal text)
+GET {{host}}/api/evidence/{{evidenceId}}/proposals
+Authorization: Bearer {{custodianToken}}
+
+### Approve the classification (custodian). Logs Classified with the approver
+POST {{host}}/api/evidence/{{evidenceId}}/proposals/{{classificationId}}/approve
+Authorization: Bearer {{custodianToken}}
+
+### Approve the redaction (custodian): creates a derived item without the personal data
+# @name redaction
+POST {{host}}/api/evidence/{{evidenceId}}/proposals/{{redactionId}}/approve
+Authorization: Bearer {{custodianToken}}
+
+###
+@redactedId = {{redaction.response.body.$.derivedItem.id}}
+
+### Download the redacted copy
+GET {{host}}/api/evidence/{{redactedId}}/content
+Authorization: Bearer {{investigatorToken}}

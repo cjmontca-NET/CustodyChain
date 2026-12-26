@@ -18,6 +18,18 @@ var blobs = storage.AddBlobs("blobs");
 var keycloak = builder.AddKeycloak("keycloak", port: 8080)
     .WithRealmImport("../../keycloak");
 
+// Local language model. The Analysis API asks it to classify evidence and to find names and addresses; everything
+// with a checksum (DNI/NIE, IBAN) is decided by deterministic validators, not by the model. The first start downloads
+// the image and the model (a few GB), so resources that wait for it stay in "Waiting" for a while: that is normal.
+// A GPU is optional: add .WithGPUSupport() if the NVIDIA container toolkit is installed.
+var ollama = builder.AddOllama("ollama").WithDataVolume();
+var chat = ollama.AddModel("chat", "qwen3:4b-instruct");
+
+// Internal service: no external endpoint. Only the Evidence API calls it, and it only ever receives extracted text.
+var analysisApi = builder.AddDotnetProject("analysis-api", "../Analysis.Api")
+    .WithReference(chat)
+    .WaitFor(chat);
+
 // Local EVM node. State is kept in a volume so deployed contracts and anchored roots survive restarts together
 // with the PostgreSQL volume (otherwise the database would point at a chain that no longer has them).
 var anvil = builder.AddContainer("anvil", "ghcr.io/foundry-rs/foundry", "latest")
@@ -31,6 +43,7 @@ var evidenceApi = builder.AddDotnetProject("evidence-api", "../Evidence.Api")
     .WithReference(evidenceDb)
     .WithReference(blobs)
     .WithReference(keycloak)
+    .WithReference(analysisApi)
     .WithEnvironment("Blockchain__RpcUrl", anvilRpc)
     .WaitFor(evidenceDb)
     .WaitFor(blobs)
@@ -52,6 +65,7 @@ if (builder.Environment.IsDevelopment())
     // Projects added with AddDotnetProject do not inherit a launch profile: without this the services would skip
     // the Development-only startup migration, Scalar and the health endpoints.
     evidenceApi.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development");
+    analysisApi.WithEnvironment("ASPNETCORE_ENVIRONMENT", "Development");
     anchoringWorker.WithEnvironment("DOTNET_ENVIRONMENT", "Development");
 }
 

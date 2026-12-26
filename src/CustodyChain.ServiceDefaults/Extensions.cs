@@ -48,6 +48,9 @@ public static class Extensions
                 .AddMeter("CustodyChain.Anchoring"))
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
+                // Chat-client and agent spans of the analysis service (token usage, latency per model call).
+                .AddSource("Microsoft.Extensions.AI")
+                .AddSource("Microsoft.Agents.AI*")
                 .AddAspNetCoreInstrumentation(options =>
                     // Keep health probes out of the traces.
                     options.Filter = ctx =>

@@ -22,6 +22,11 @@ internal sealed class DomainExceptionHandler(IProblemDetailsService problemDetai
             HashMismatchException => (StatusCodes.Status422UnprocessableEntity, "Hash mismatch"),
             BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } =>
                 (StatusCodes.Status413PayloadTooLarge, "Upload too large"),
+            ProposalNotFoundException => (StatusCodes.Status404NotFound, "Proposal not found"),
+            ProposalNotPendingException => (StatusCodes.Status409Conflict, "Proposal already decided"),
+            ProposalOutdatedException => (StatusCodes.Status409Conflict, "Proposal is outdated"),
+            UnsupportedEvidenceTypeException => (StatusCodes.Status422UnprocessableEntity, "Content cannot be analysed"),
+            AnalysisUnavailableException => (StatusCodes.Status503ServiceUnavailable, "Analysis service unavailable"),
             AnchorRegistryException => (StatusCodes.Status503ServiceUnavailable, "Blockchain unavailable"),
             InvalidUploadException => (StatusCodes.Status400BadRequest, "Invalid upload"),
             _ => (0, null),

@@ -18,11 +18,12 @@ internal static class TestApi
     }
 
     public static Task<HttpResponseMessage> UploadAsync(
-        this HttpClient client, Guid caseFileId, byte[] content, string fileName = "report.pdf")
+        this HttpClient client, Guid caseFileId, byte[] content, string fileName = "report.pdf",
+        string contentType = "application/pdf")
     {
         var form = new MultipartFormDataContent
         {
-            { new ByteArrayContent(content) { Headers = { ContentType = new("application/pdf") } }, "file", fileName },
+            { new ByteArrayContent(content) { Headers = { ContentType = new(contentType) } }, "file", fileName },
         };
         return client.PostAsync($"/api/case-files/{caseFileId}/evidence", form, Ct);
     }
@@ -30,6 +31,14 @@ internal static class TestApi
     public static async Task<EvidenceItemResponse> UploadOkAsync(this HttpClient client, Guid caseFileId, byte[] content)
     {
         var response = await client.UploadAsync(caseFileId, content);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<EvidenceItemResponse>(Ct))!;
+    }
+
+    public static async Task<EvidenceItemResponse> UploadOkAsync(
+        this HttpClient client, Guid caseFileId, byte[] content, string fileName, string contentType)
+    {
+        var response = await client.UploadAsync(caseFileId, content, fileName, contentType);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<EvidenceItemResponse>(Ct))!;
     }

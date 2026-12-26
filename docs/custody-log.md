@@ -9,11 +9,14 @@ blockchain, so even the operator cannot rewrite history unnoticed.
 
 | Action | When | Item id | Details |
 |---|---|---|---|
-| `Registered` | evidence uploaded | item | `fileName`, `contentType`, `sha256`, `sizeBytes` |
-| `Downloaded` / `Viewed` | content read (`/content`, `?preview=true` = `Viewed`) | item | `sha256` |
+| `Registered` | evidence uploaded, or a redacted copy created | item | `fileName`, `contentType`, `sha256`, `sizeBytes`; for a copy also `derivedFrom` |
+| `Downloaded` / `Viewed` | content read (`/content`, `?preview=true` = `Viewed`; also an AI analysis, with `reason` = `analysis`) | item | `sha256`, optional `reason` |
 | `Transferred` | custodian changed | item | `from`, `to` |
 | `Sealed` | case file sealed | *null* (case-level) | `reference`, `evidenceCount` |
-| `Classified`, `RedactionProposed`, `RedactionApproved`, `Exported` | later phases | item | — |
+| `RedactionProposed` | an analysis found personal data (actor = who asked for it) | item | `proposalId`, `findings`, `types` (counts per kind, never the data) |
+| `Classified` | a person approved the AI's category (actor = the approver) | item | `category`, `proposalId`, `proposedBy`, optional `previous` |
+| `RedactionApproved` | a person approved a redaction (actor = the approver) | original item | `derivedItemId`, `derivedSha256`, `findings`, `proposalId`, `proposedBy` |
+| `Exported` | reserved | item | — |
 
 Rules worth knowing:
 

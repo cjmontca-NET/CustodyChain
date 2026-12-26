@@ -24,6 +24,62 @@ namespace Evidence.Infrastructure.Persistence.Migrations
 
             modelBuilder.HasSequence("case_file_reference_seq");
 
+            modelBuilder.Entity("Evidence.Domain.AnalysisProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CaseFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double>("Confidence")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DecidedBy")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("EvidenceItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("ProposedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProposedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("ResultEvidenceItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ResultEvidenceItemId");
+
+                    b.HasIndex("EvidenceItemId", "ProposedAt");
+
+                    b.ToTable("analysis_proposals", (string)null);
+                });
+
             modelBuilder.Entity("Evidence.Domain.AnchorBatch", b =>
                 {
                     b.Property<long>("Id")
@@ -276,6 +332,20 @@ namespace Evidence.Infrastructure.Persistence.Migrations
                     b.HasKey("ChainId", "Address");
 
                     b.ToTable("anchor_deployments", (string)null);
+                });
+
+            modelBuilder.Entity("Evidence.Domain.AnalysisProposal", b =>
+                {
+                    b.HasOne("Evidence.Domain.EvidenceItem", null)
+                        .WithMany()
+                        .HasForeignKey("EvidenceItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Evidence.Domain.EvidenceItem", null)
+                        .WithMany()
+                        .HasForeignKey("ResultEvidenceItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Evidence.Domain.EvidenceItem", b =>

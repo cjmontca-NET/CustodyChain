@@ -12,12 +12,29 @@ on-chain — never personal data or evidence content.
 
 ## Status
 
-Phase 5 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
+Phase 6 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
 upload that hashes the file server-side, serves it back with HTTP Range support, and records everything that
 happens to it in a **tamper-evident, hash-chained custody log**. A worker batches the log into **Merkle trees and
 anchors their roots on-chain** (`EvidenceAnchor`), so anyone can verify an item, or just a file, **without trusting
 the operator**. Access is controlled by **Keycloak** (roles `Investigator`, `Custodian`, `Auditor`) and every custody
-event now records the signed-in user. AI analysis and the Angular front-end come in the next phases.
+event records the signed-in user. An **AI agent proposes** a category and the personal data to redact, and a Custodian
+**approves** before anything changes. The Angular front-end comes next.
+
+## What phase 6 shows
+
+- **Analysis API** (`Analysis.Api`, internal): a Microsoft Agent Framework agent on Ollama (`qwen3:4b-instruct`) classifies the
+  evidence and finds names and addresses. **Regex validators decide everything with a checksum** (DNI/NIE check letter,
+  IBAN mod 97, e-mail, phone): "don't use an LLM for what a regex can validate". Guardrails check the model's answer:
+  fixed category list, clamped confidence, offsets located in the real text and never trusted from the model.
+- **Proposals, not actions**: `POST /api/evidence/{id}/analysis` stores pending proposals; a Custodian approves them
+  and each effect is a custody event naming the approver (`Classified`, `RedactionApproved`).
+- **Redaction as removal**: an approved redaction creates a **derived item** with its own hash (text or PDF) from which
+  the personal data is *absent*, not covered. The original is never touched.
+- **No personal data in logs or proposals**, only offsets and counts; the model only ever sees extracted text.
+- If the model is down, the validators still produce a redaction proposal.
+- Tests: validators with valid and invalid DNI/NIE/IBAN, agent with a scripted `IChatClient`, redaction (checks the PDF's
+  text and raw bytes), the full flow on real PostgreSQL/Azurite/Keycloak and the real HTTP seam between the two services.
+- Details: [docs/ai-analysis.md](docs/ai-analysis.md).
 
 ## What phase 5 shows
 
@@ -109,7 +126,8 @@ Requirements: .NET SDK 10, Docker.
 dotnet run --project src/CustodyChain.AppHost
 ```
 
-The first run pulls the Anvil image; the worker deploys the contract and anchors batches every few seconds in
+The first run pulls the Anvil and Keycloak images and downloads the language model (`qwen3:4b-instruct`, about 2.5 GB), so some
+resources stay in *Waiting* for a few minutes; the worker deploys the contract and anchors batches every few seconds in
 Development (`Anchoring:MaxBatchAge`). Open the Aspire dashboard (URL printed in the console), find the `evidence-api` endpoint and browse to
 `/scalar/v1` for the API reference, or use [`requests.http`](requests.http). Keycloak listens on port 8080; sign in
 as `investigator`, `custodian` or `auditor` (password `demo`, development realm only).
@@ -132,6 +150,9 @@ dotnet test           # unit + integration (needs Docker)
 | GET | `/api/evidence/{id}/content` | Investigator, Custodian | Streams the file with Range support. Logs `Downloaded`; `?preview=true` serves inline and logs `Viewed` |
 | POST | `/api/evidence/{id}/transfer` | Custodian | `{ "newCustodian": "..." }`. Logs `Transferred` |
 | GET | `/api/evidence/{id}/custody` | any role | Ordered custody log of the item (plus case-level events) |
+| POST | `/api/evidence/{id}/analysis` | Investigator | AI analysis: stores pending proposals (classification, redaction). Logs `Viewed` and `RedactionProposed` |
+| GET | `/api/evidence/{id}/proposals` | any role | The item's proposals and their status |
+| POST | `/api/evidence/{id}/proposals/{pid}/approve` | Custodian | Applies a proposal. Logs `Classified` or `RedactionApproved` (+ `Registered` for the redacted copy) |
 | GET | `/api/verify/evidence/{id}` | anonymous (configurable) | Full report: file hash, hash chain, Merkle proofs against the on-chain roots → `Verified` / `Tampered` / `NotYetAnchored` |
 | POST | `/api/verify/file` | anonymous | Upload a file (hashed, never stored) → is it registered? verified? |
 | GET | `/api/custody/verify` | any role | Re-computes the whole hash chain: `isValid`, `eventsChecked`, `firstInvalidSequence`, `reason` |

@@ -22,6 +22,12 @@ public static class Policies
     /// <summary>Change custody: transfer an item, seal a case file.</summary>
     public const string ChangeCustody = "ChangeCustody";
 
+    /// <summary>Ask the AI to analyse an item (this reads its content, so it is logged).</summary>
+    public const string Analyze = "Analyze";
+
+    /// <summary>Approve an AI proposal. A person decides; the AI never applies anything itself (business rule 6).</summary>
+    public const string Approve = "Approve";
+
     /// <summary>Read metadata and custody logs. Auditors may do this; they may not touch the content.</summary>
     public const string ReadMetadata = "ReadMetadata";
 

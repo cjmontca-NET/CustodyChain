@@ -9,8 +9,8 @@ One pull request per phase, in this order.
 | 3 | **Smart contract**: Foundry project, `EvidenceAnchor.sol` + full tests, deploy script, CI job for `forge test` | ✅ Done |
 | 4 | **Anchoring**: Anvil in AppHost, auto deploy, C# Merkle tree compatible with OpenZeppelin, worker, verification endpoint, E2E on Anvil | ✅ Done |
 | 5 | **Auth**: Keycloak realm, roles, policies, demo users | ✅ Done |
-| 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ⏳ Next |
-| 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ⬜ |
+| 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ✅ Done |
+| 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ⏳ Next |
 | 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | ⬜ |
 | 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | ⬜ |
 
@@ -40,8 +40,23 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
   for 401/403.
 - A second realm client for scripts and tests (password grant, development only); tests use real Keycloak tokens.
 
+## Delivered in phase 6 beyond the original bullet
+
+- Graceful degradation: when the model is down the validators' findings still become a redaction proposal
+  (`ModelUsed=false`, no classification proposal).
+- Concurrency-safe approval (a proposal is decided once, even with parallel requests) and an "outdated proposal"
+  check: the redaction offsets are pinned to the hash of the extracted text.
+- A new analysis supersedes the pending proposals of the item (`Superseded` status).
+
 ## Still open
 
+- Approval is all-or-nothing per proposal: a Custodian cannot yet drop individual findings, and there is no explicit
+  "reject" (a rejected proposal just stays pending until a new analysis supersedes it). Both belong with the proposals
+  inbox of phase 7.
+- No OCR: scanned PDFs and images yield no text, so they are reported as not analysable (422). Images would need the
+  optional vision model.
+- The Analysis API is internal and unauthenticated (it only ever sees extracted text, from the Evidence API, inside
+  the AppHost network). Service-to-service auth would be needed before exposing it.
 - The custody log stores the username, not the immutable Keycloak `sub`; renaming a user in Keycloak would not
   rewrite history, but two different people could in theory reuse a freed username. Revisit if users become mutable.
 - The worker has no identity of its own (it has no HTTP surface); service-to-service auth is out of scope.

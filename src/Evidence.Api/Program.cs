@@ -35,6 +35,7 @@ app.MapDefaultEndpoints();
 app.MapCaseFileEndpoints();
 app.MapEvidenceEndpoints();
 app.MapVerifyEndpoints();
+app.MapAnalysisEndpoints();
 
 await app.RunAsync();
 

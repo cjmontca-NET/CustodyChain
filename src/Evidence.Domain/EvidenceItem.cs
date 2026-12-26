@@ -60,6 +60,36 @@ public sealed class EvidenceItem
     /// <summary>Original item this one was derived from (redaction), if any.</summary>
     public Guid? DerivedFromId { get; private set; }
 
+    /// <summary>Applies an approved classification and returns the previous one (null if there was none).</summary>
+    public string? Classify(string category)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(category);
+
+        var previous = Classification;
+        Classification = category.Trim();
+        return previous;
+    }
+
+    /// <summary>An AI redaction proposal now waits for a human. A redacted derivative, once approved, stays recorded.</summary>
+    public void MarkRedactionProposed()
+    {
+        if (RedactionStatus == RedactionStatus.None)
+        {
+            RedactionStatus = RedactionStatus.Proposed;
+        }
+    }
+
+    /// <summary>The proposal was replaced and nothing else is pending.</summary>
+    public void ClearRedactionProposal()
+    {
+        if (RedactionStatus == RedactionStatus.Proposed)
+        {
+            RedactionStatus = RedactionStatus.None;
+        }
+    }
+
+    public void MarkRedacted() => RedactionStatus = RedactionStatus.Redacted;
+
     /// <summary>Hands the item to another custodian and returns the previous one.</summary>
     public string TransferTo(string newCustodian)
     {

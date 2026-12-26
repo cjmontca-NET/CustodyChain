@@ -64,6 +64,46 @@ public sealed class CaseFile
         return item;
     }
 
+    /// <summary>
+    /// Registers a redacted copy of <paramref name="original"/>: a new item with its own hash that points back to the
+    /// original, which is never touched. Business rule 3 applies: a sealed case file accepts no redactions.
+    /// </summary>
+    public EvidenceItem AddDerivedEvidence(
+        EvidenceItem original,
+        string fileName,
+        string contentType,
+        long sizeBytes,
+        Sha256Hash sha256,
+        string createdBy,
+        DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(original);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(createdBy);
+
+        if (original.CaseFileId != Id)
+        {
+            throw new ArgumentException("The original item belongs to another case file.", nameof(original));
+        }
+
+        if (Status != CaseFileStatus.Open)
+        {
+            throw new CaseFileSealedException(Reference.Value);
+        }
+
+        if (ContainsHash(sha256))
+        {
+            throw new DuplicateEvidenceException(Reference.Value, sha256);
+        }
+
+        var item = new EvidenceItem(
+            Guid.NewGuid(), Id, fileName, contentType, sizeBytes, sha256,
+            blobName: sha256.Value, createdBy, now, derivedFromId: original.Id);
+        _items.Add(item);
+        return item;
+    }
+
     public bool ContainsHash(Sha256Hash sha256) => _items.Any(i => i.Sha256 == sha256);
 
     public void Seal()

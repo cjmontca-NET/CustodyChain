@@ -5,6 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Evidence.Api\Evidence.Api.csproj" />
+    <!-- Aliased because both services have a top-level Program class. -->
+    <ProjectReference Include="..\..\src\Analysis.Api\Analysis.Api.csproj" Aliases="AnalysisApi" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

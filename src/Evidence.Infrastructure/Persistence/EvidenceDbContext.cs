@@ -20,6 +20,7 @@ public sealed class EvidenceDbContext(DbContextOptions<EvidenceDbContext> option
     public DbSet<EvidenceItem> EvidenceItems => Set<EvidenceItem>();
     public DbSet<CustodyEvent> CustodyEvents => Set<CustodyEvent>();
     public DbSet<AnchorBatch> AnchorBatches => Set<AnchorBatch>();
+    public DbSet<AnalysisProposal> AnalysisProposals => Set<AnalysisProposal>();
     public DbSet<AnchorDeployment> AnchorDeployments => Set<AnchorDeployment>();
 
     /// <summary>Stages a draft event. It is chained and inserted by the next <c>SaveChangesAsync</c>.</summary>

@@ -25,12 +25,13 @@ public sealed class EvidenceUseCases(
     /// (<c>Viewed</c> for previews, <c>Downloaded</c> otherwise). The event is committed before any
     /// byte is returned. Viewing is allowed on sealed case files.
     /// </summary>
+    /// <param name="reason">Why the content is read, when it is not a person looking at it ("analysis").</param>
     /// <param name="recordAccess">
     /// False for follow-up HTTP Range requests, so a video player does not flood the log
     /// with one event per chunk.
     /// </param>
     public async Task<EvidenceContent> OpenContentAsync(
-        Guid id, string actor, CustodyAction action, bool recordAccess, CancellationToken ct)
+        Guid id, string actor, CustodyAction action, bool recordAccess, CancellationToken ct, string? reason = null)
     {
         if (action is not (CustodyAction.Viewed or CustodyAction.Downloaded))
         {
@@ -43,9 +44,13 @@ public sealed class EvidenceUseCases(
         {
             if (recordAccess)
             {
-                custodyLog.Record(CustodyEvent.Draft(
-                    item.CaseFileId, item.Id, actor, action, clock.GetUtcNow(),
-                    new Dictionary<string, string> { ["sha256"] = item.Sha256.Value }));
+                var details = new Dictionary<string, string> { ["sha256"] = item.Sha256.Value };
+                if (reason is not null)
+                {
+                    details["reason"] = reason;
+                }
+
+                custodyLog.Record(CustodyEvent.Draft(item.CaseFileId, item.Id, actor, action, clock.GetUtcNow(), details));
                 await repository.SaveChangesAsync(ct);
             }
 

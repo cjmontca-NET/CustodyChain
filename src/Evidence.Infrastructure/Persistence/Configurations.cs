@@ -102,3 +102,23 @@ internal sealed class AnchorDeploymentConfiguration : IEntityTypeConfiguration<A
         builder.Property(d => d.TxHash).HasMaxLength(66).IsRequired();
     }
 }
+
+internal sealed class AnalysisProposalConfiguration : IEntityTypeConfiguration<AnalysisProposal>
+{
+    public void Configure(EntityTypeBuilder<AnalysisProposal> builder)
+    {
+        builder.ToTable("analysis_proposals");
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        builder.Property(p => p.Kind).HasConversion<string>().HasMaxLength(16);
+        // Concurrency token: two custodians approving the same proposal at once cannot both apply it.
+        builder.Property(p => p.Status).HasConversion<string>().HasMaxLength(16).IsConcurrencyToken();
+        builder.Property(p => p.PayloadJson).HasColumnType("jsonb").IsRequired();
+        builder.Property(p => p.ProposedBy).HasMaxLength(200).IsRequired();
+        builder.Property(p => p.DecidedBy).HasMaxLength(200);
+
+        builder.HasOne<EvidenceItem>().WithMany().HasForeignKey(p => p.EvidenceItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<EvidenceItem>().WithMany().HasForeignKey(p => p.ResultEvidenceItemId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(p => new { p.EvidenceItemId, p.ProposedAt });
+    }
+}

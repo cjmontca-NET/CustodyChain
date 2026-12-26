@@ -31,13 +31,23 @@
     <PackageVersion Include="Nethereum.Web3" Version="7.1.0" />
     <PackageVersion Include="Microsoft.Extensions.Resilience" Version="10.11.1" />
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <!-- 11.0.1: Microsoft.Agents.AI 1.29 (net10.0 group) requires >= 11.0.0; it is backwards compatible with the 10.0.x hosting packages. -->
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup Label="Auth (phase 5)">
     <!-- Both Aspire Keycloak packages are published as previews only (AGENTS.md section 4 already notes it). -->
     <PackageVersion Include="Aspire.Hosting.Keycloak" Version="17.0.2-preview.1.26615.6" />
     <PackageVersion Include="Aspire.Keycloak.Authentication" Version="17.0.2-preview.1.26615.6" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+  </ItemGroup>
+  <ItemGroup Label="AI analysis (phase 6)">
+    <PackageVersion Include="Microsoft.Agents.AI" Version="1.29.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
+    <!-- CommunityToolkit Aspire integrations are betas only; SHARED-LESSONS.md confirms the 17.x line works with Aspire 17. -->
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="17.0.1-beta.1239" />
+    <PackageVersion Include="CommunityToolkit.Aspire.OllamaSharp" Version="17.0.1-beta.1239" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
   <ItemGroup Label="ServiceDefaults">
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.11.1" />

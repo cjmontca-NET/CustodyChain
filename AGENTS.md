@@ -83,7 +83,7 @@ Keep it as **3 deployable services + worker** (Evidence API, Analysis API, Ancho
   - Locally: **Anvil** container in the AppHost (`ghcr.io/foundry-rs/foundry`, command `anvil --host 0.0.0.0`), contract deployed automatically on startup (deploy step or worker bootstrap) using Anvil's well-known dev key.
   - Public demo: **Arbitrum Sepolia** (cheap, matches his previous FRE token on Arbitrum). RPC URL and private key via user secrets / environment variables, **never committed**.
   - .NET client: **Nethereum** (`Nethereum.Web3` 7.x) with typed contract service generated from the ABI.
-- **AI**: Microsoft Agent Framework + Ollama (`qwen3:4b`). PDF/text extraction with a library like PdfPig; images described only if a vision model is configured (optional).
+- **AI**: Microsoft Agent Framework + Ollama (`qwen3:4b-instruct`). PDF/text extraction with a library like PdfPig; images described only if a vision model is configured (optional).
 - **Frontend**: latest Angular (standalone components, signals, new control flow, `HttpClient` interceptors for the JWT, OIDC with `angular-auth-oidc-client`), added to the AppHost with `Aspire.Hosting.JavaScript`. He has ~3 years of Angular: it should look professional, not flashy.
 - **Tests**: xUnit v3 on MTP; Testcontainers (PostgreSQL, Azurite) or `Aspire.Hosting.Testing` for integration tests; Foundry tests for the contract.
 
@@ -181,5 +181,11 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   JWT bearer via `Aspire.Keycloak.Authentication`, one policy per capability, secure-by-default fallback policy,
   actor = token `preferred_username`, `Verification:AllowAnonymous` (default true), tests against a real Keycloak
   container. See `docs/auth.md`.
-- ⏳ Next: phase 6 (Analysis API with the Agent Framework + Ollama, regex PII validators, proposals + human approval,
-  derived redacted items).
+- ✅ Phase 6 (AI analysis) done: `Analysis.Api` (Agent Framework on Ollama `qwen3:4b-instruct`, internal service that only sees
+  extracted text), hybrid PII detection (validators for DNI/NIE, IBAN, e-mail, phone; the model adds names and
+  addresses; guardrails after the model), `analysis_proposals`, `POST /api/evidence/{id}/analysis`,
+  `GET .../proposals`, `POST .../proposals/{pid}/approve` (Custodian), `Classified`/`RedactionProposed`/
+  `RedactionApproved` events naming the approver, redacted copies as derived items (text and PDF, personal data
+  removed rather than covered). See `docs/ai-analysis.md`.
+- ⏳ Next: phase 7 (Angular front-end: login, case file list, upload with progress, custody timeline, public
+  verification page, proposals inbox).

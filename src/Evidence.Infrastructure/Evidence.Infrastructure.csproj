@@ -9,9 +9,14 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="Nethereum.Web3" />
     <PackageReference Include="Microsoft.Extensions.Resilience" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <PackageReference Include="PdfPig" />
   </ItemGroup>
   <ItemGroup>
     <!-- Creation bytecode of contracts/src/EvidenceAnchor.sol, refreshed by contracts/export-bytecode.sh. -->
     <EmbeddedResource Include="Blockchain\EvidenceAnchor.bytecode" LogicalName="EvidenceAnchor.bytecode" />
+    <!-- Liberation Mono (SIL OFL 1.1, see Analysis/Fonts/LICENSE-Liberation.txt): the PDF standard fonts lack most
+         Spanish accented letters, so the redacted PDF embeds a monospaced font that has them (PdfPig subsets it). -->
+    <EmbeddedResource Include="Analysis\Fonts\LiberationMono-Regular.ttf" LogicalName="LiberationMono-Regular.ttf" />
   </ItemGroup>
 </Project>

@@ -42,6 +42,8 @@ public static class AuthenticationExtensions
             .AddPolicy(Policies.Register, p => p.RequireRole(Roles.Investigator))
             .AddPolicy(Policies.ReadContent, p => p.RequireRole(Roles.Investigator, Roles.Custodian))
             .AddPolicy(Policies.ChangeCustody, p => p.RequireRole(Roles.Custodian))
+            .AddPolicy(Policies.Analyze, p => p.RequireRole(Roles.Investigator))
+            .AddPolicy(Policies.Approve, p => p.RequireRole(Roles.Custodian))
             .AddPolicy(Policies.ReadMetadata, p => p.RequireRole(Roles.All))
             .AddPolicy(Policies.Verify, p => p.RequireRole(Roles.All));
 

@@ -5,7 +5,9 @@ using Evidence.Application;
 using Evidence.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.Azurite;
 using Testcontainers.PostgreSql;
 
@@ -31,6 +33,9 @@ public sealed class ApiFactory(KeycloakFixture keycloak) : WebApplicationFactory
         .WithWaitStrategy(Wait.ForUnixContainer().UntilMessageIsLogged("Listening on"))
         .Build();
 
+    /// <summary>The AI behind the analysis endpoint. The real Analysis API is covered by its own tests.</summary>
+    public ScriptedAnalyzer Analyzer { get; } = new();
+
     public BlobServiceClient Blobs => new(_azurite.GetConnectionString());
 
     public string PostgresConnectionString => _postgres.GetConnectionString();
@@ -55,6 +60,11 @@ public sealed class ApiFactory(KeycloakFixture keycloak) : WebApplicationFactory
         builder.UseSetting("Blockchain:RetryDelay", "00:00:00.010");
 
         // The API does not anchor; the tests drive the worker's service in-process so they control the timing.
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEvidenceAnalyzer>();
+            services.AddSingleton<IEvidenceAnalyzer>(Analyzer);
+        });
         builder.ConfigureServices(services => services.AddAnchoringServices(new AnchoringOptions
         {
             MaxBatchEvents = 100,

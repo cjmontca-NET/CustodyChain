@@ -1,4 +1,5 @@
 using Evidence.Application;
+using Evidence.Infrastructure.Analysis;
 using Evidence.Infrastructure.Blockchain;
 using Evidence.Infrastructure.Persistence;
 using Evidence.Infrastructure.Storage;
@@ -6,6 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Nethereum.JsonRpc.Client;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Polly;
 using Polly.Retry;
@@ -48,7 +50,41 @@ public static class DependencyInjection
         builder.Services.AddScoped<CustodyUseCases>();
         builder.Services.AddScoped<UploadEvidenceUseCase>();
         builder.Services.AddScoped<VerificationUseCases>();
+        builder.AddAnalysis();
         return builder;
+    }
+
+    /// <summary>Name of the HTTP client that talks to the Analysis API.</summary>
+    public const string AnalysisClientName = "analysis";
+
+    /// <summary>AI analysis: proposals, text extraction, redaction and the HTTP adapter to the Analysis API.</summary>
+    private static void AddAnalysis(this IHostApplicationBuilder builder)
+    {
+        builder.Services.Configure<AnalysisOptions>(builder.Configuration.GetSection(AnalysisOptions.SectionName));
+        builder.Services.AddScoped<IProposalRepository, ProposalRepository>();
+        builder.Services.AddSingleton<ITextExtractor, TextExtractor>();
+        builder.Services.AddSingleton<IEvidenceRedactor, TextRedactor>();
+        builder.Services.AddScoped<AnalysisUseCases>();
+
+        // "https+http://analysis-api" is resolved by Aspire service discovery (the AppHost reference).
+        // The shared defaults (10 s per attempt, 3 retries) suit a quick REST call, not a model that may think for
+        // minutes, and replaying a POST would only start the same expensive work twice. Every client gets the same
+        // default pipeline (it is registered for all of them under one name), so this one replaces it instead.
+#pragma warning disable EXTEXP0001 // experimental, but the only way to opt one client out of the shared default pipeline
+        builder.Services.AddHttpClient(AnalysisClientName, client => client.BaseAddress = new Uri("https+http://analysis-api"))
+            .RemoveAllResilienceHandlers()
+#pragma warning restore EXTEXP0001
+            .AddStandardResilienceHandler()
+            .Configure((resilience, services) =>
+            {
+                var timeout = services.GetRequiredService<IOptions<AnalysisOptions>>().Value.Timeout;
+                resilience.Retry.DisableForUnsafeHttpMethods(); // MaxRetryAttempts cannot be 0, so POST is exempted
+                resilience.AttemptTimeout.Timeout = timeout;
+                resilience.TotalRequestTimeout.Timeout = timeout + TimeSpan.FromSeconds(5);
+                resilience.CircuitBreaker.SamplingDuration = timeout * 2 + TimeSpan.FromSeconds(10);
+            });
+        builder.Services.AddScoped<IEvidenceAnalyzer>(sp =>
+            new AnalysisServiceClient(sp.GetRequiredService<IHttpClientFactory>().CreateClient(AnalysisClientName)));
     }
 
     /// <summary>
