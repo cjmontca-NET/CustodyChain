@@ -1,0 +1,59 @@
+<div class="page-head">
+  <div>
+    <h1>Proposals inbox</h1>
+    <p class="muted">
+      What the AI suggested and nobody has decided yet. Nothing changes until a Custodian approves, and the approval is
+      recorded in the custody log under their name.
+    </p>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <div class="alert alert-bad" role="alert">{{ message }}</div>
+}
+@if (notice(); as message) {
+  <div class="alert alert-ok" role="status">{{ message }}</div>
+}
+
+<section class="card">
+  @if (rows(); as list) {
+    @if (list.length === 0) {
+      <p class="empty">Nothing is waiting for a decision.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Evidence</th>
+            <th>Proposal</th>
+            <th>Proposed</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of list; track r.proposal.id) {
+            <tr>
+              <td>
+                <a [routerLink]="['/evidence', r.proposal.evidenceItemId]">{{ r.fileName }}</a>
+                <div class="muted"><a [routerLink]="['/case-files', r.caseFileId]" class="mono">{{ r.caseReference }}</a> · {{ r.caseTitle }}</div>
+              </td>
+              <td>
+                <span class="badge badge-warn">{{ r.proposal.kind }}</span>
+                <div style="margin-top: 0.35rem"><app-proposal-details [proposal]="r.proposal" /></div>
+              </td>
+              <td class="muted">{{ r.proposal.proposedAt | date: 'short' }}<br />{{ r.proposal.proposedBy }}</td>
+              <td class="num">
+                @if (canApprove()) {
+                  <button type="button" class="btn" (click)="approve(r)" [disabled]="approving() !== null">
+                    {{ approving() === r.proposal.id ? 'Approving…' : 'Approve' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else if (!error()) {
+    <p class="empty">Loading…</p>
+  }
+</section>

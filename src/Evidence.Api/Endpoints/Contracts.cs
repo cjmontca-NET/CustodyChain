@@ -43,6 +43,13 @@ public sealed record EvidenceItemResponse(
         i.UploadedBy, i.CurrentCustodian, i.UploadedAt, i.Classification, i.Tags, i.RedactionStatus.ToString(), i.DerivedFromId);
 }
 
+public sealed record CaseFileSummaryResponse(
+    Guid Id, string Reference, string Title, string Status, string CreatedBy, DateTimeOffset CreatedAt, int ItemCount)
+{
+    public static CaseFileSummaryResponse From(Evidence.Application.CaseFileSummary c) =>
+        new(c.Id, c.Reference, c.Title, c.Status.ToString(), c.CreatedBy, c.CreatedAt, c.ItemCount);
+}
+
 public sealed record CaseFileResponse(
     Guid Id,
     string Reference,

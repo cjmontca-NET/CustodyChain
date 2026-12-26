@@ -1,0 +1,148 @@
+<p><a [routerLink]="item() ? ['/case-files', item()!.caseFileId] : ['/case-files']">← Case file</a></p>
+
+@if (error(); as message) {
+  <div class="alert alert-bad" role="alert">{{ message }}</div>
+}
+@if (notice(); as message) {
+  <div class="alert alert-ok" role="status">{{ message }}</div>
+}
+
+@if (item(); as i) {
+  <div class="page-head">
+    <div>
+      <h1>{{ i.originalFileName }}</h1>
+      <p class="muted">{{ i.contentType }} · {{ formatBytes(i.sizeBytes) }} · uploaded {{ i.uploadedAt | date: 'medium' }} by {{ i.uploadedBy }}</p>
+    </div>
+    <div class="row">
+      <a class="btn btn-secondary" [routerLink]="['/verify', i.id]">Verify</a>
+      @if (canRead()) {
+        <button type="button" class="btn" (click)="download()" [disabled]="busy() !== null">{{ busy() === 'download' ? 'Downloading…' : 'Download' }}</button>
+      }
+    </div>
+  </div>
+
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="kv">
+      <dt>SHA-256</dt>
+      <dd class="mono">{{ i.sha256 }}</dd>
+      <dt>Current custodian</dt>
+      <dd>{{ i.currentCustodian }}</dd>
+      <dt>Classification</dt>
+      <dd>{{ i.classification ?? 'not classified' }}</dd>
+      <dt>Redaction</dt>
+      <dd>
+        {{ i.redactionStatus }}
+        @if (i.derivedFromId) {
+          · redacted copy of <a [routerLink]="['/evidence', i.derivedFromId]">the original</a>
+        }
+      </dd>
+    </dl>
+  </section>
+
+  @if (isCustodian()) {
+    <form class="card row" (ngSubmit)="transfer()">
+      <div>
+        <label for="custodian">Transfer custody to</label>
+        <input id="custodian" name="custodian" type="text" [(ngModel)]="newCustodian" maxlength="200" />
+      </div>
+      <button class="btn btn-secondary" type="submit" [disabled]="busy() !== null || !newCustodian.trim()" style="align-self: flex-end">Transfer</button>
+    </form>
+  }
+
+  <section class="card">
+    <div class="page-head" style="margin-bottom: 0.75rem">
+      <div>
+        <h2 style="margin: 0">AI proposals</h2>
+        <p class="muted" style="margin: 0">The model only proposes. A Custodian decides, and the approval names who did.</p>
+      </div>
+      @if (canAnalyze()) {
+        <button type="button" class="btn btn-secondary" (click)="analyze()" [disabled]="busy() !== null">
+          {{ busy() === 'analyze' ? 'Analysing… (can take a minute)' : 'Analyse with AI' }}
+        </button>
+      }
+    </div>
+
+    @if (pending().length === 0 && decided().length === 0) {
+      <p class="empty">No proposals. Text and text-based PDF files can be analysed.</p>
+    }
+
+    @if (pending().length > 0) {
+      <table>
+        <tbody>
+          @for (p of pending(); track p.id) {
+            <tr>
+              <td style="width: 8rem"><span class="badge badge-warn">{{ p.kind }}</span></td>
+              <td>
+                <app-proposal-details [proposal]="p" />
+                <p class="muted" style="margin: 0.25rem 0 0">Proposed {{ p.proposedAt | date: 'short' }} by {{ p.proposedBy }}</p>
+              </td>
+              <td class="num" style="width: 8rem">
+                @if (isCustodian()) {
+                  <button type="button" class="btn" (click)="approve(p)" [disabled]="busy() !== null">{{ busy() === 'approve-' + p.id ? 'Approving…' : 'Approve' }}</button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    @if (decided().length > 0) {
+      <h2 style="margin-top: 1rem">Decided</h2>
+      <table>
+        <tbody>
+          @for (p of decided(); track p.id) {
+            <tr>
+              <td style="width: 8rem">
+                <span class="badge" [class.badge-ok]="p.status === 'Approved'" [class.badge-neutral]="p.status === 'Superseded'">{{ p.status }}</span>
+              </td>
+              <td>
+                {{ p.kind }}
+                @if (p.status === 'Approved') {
+                  <span class="muted"> · approved by {{ p.decidedBy }} on {{ p.decidedAt | date: 'short' }}</span>
+                  @if (p.resultEvidenceItemId) {
+                    · <a [routerLink]="['/evidence', p.resultEvidenceItemId]">redacted copy</a>
+                  }
+                } @else {
+                  <span class="muted"> · replaced by a newer analysis</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+
+  <section class="card">
+    <h2>Chain of custody</h2>
+    @if (events(); as list) {
+      @if (list.length === 0) {
+        <p class="empty">No events.</p>
+      } @else {
+        <ol class="timeline">
+          @for (e of list; track e.id) {
+            <li>
+              <div class="row">
+                <strong>{{ e.action }}</strong>
+                <span class="muted">by {{ e.actor }} · {{ e.occurredAt | date: 'medium' }}</span>
+                <span class="badge badge-neutral">#{{ e.sequence }}</span>
+              </div>
+              @if (detailPairs(e).length > 0) {
+                <p class="muted" style="margin: 0.15rem 0 0">
+                  @for (d of detailPairs(e); track d[0]) {
+                    <span>{{ d[0] }}: <span [class.mono]="d[1].length > 40" [title]="d[1]">{{ d[1].length > 40 ? shorten(d[1], 14, 6) : d[1] }}</span>@if (!$last) { · }</span>
+                  }
+                </p>
+              }
+              <p class="mono muted" style="margin: 0.15rem 0 0" [title]="'previous ' + e.previousHash">hash {{ shorten(e.hash, 14, 8) }}</p>
+            </li>
+          }
+        </ol>
+      }
+    }
+  </section>
+} @else if (!error()) {
+  <p class="empty">Loading…</p>
+}

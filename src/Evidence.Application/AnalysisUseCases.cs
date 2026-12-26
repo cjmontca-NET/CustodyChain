@@ -31,6 +31,9 @@ public sealed class AnalysisUseCases(
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    public Task<IReadOnlyList<InboxProposal>> ListInboxAsync(int limit, CancellationToken ct) =>
+        proposals.ListInboxAsync(Math.Clamp(limit, 1, 200), ct);
+
     public async Task<IReadOnlyList<AnalysisProposal>> ListProposalsAsync(Guid evidenceId, CancellationToken ct)
     {
         var item = await evidence.GetAsync(evidenceId, ct);

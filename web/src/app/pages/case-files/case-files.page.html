@@ -1,0 +1,55 @@
+<div class="page-head">
+  <div>
+    <h1>Case files</h1>
+    <p class="muted">Containers of evidence. Every action on their files is recorded in the custody log.</p>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <div class="alert alert-bad" role="alert">{{ message }}</div>
+}
+
+@if (canCreate()) {
+  <form class="card row" (ngSubmit)="create()">
+    <div>
+      <label for="title">New case file</label>
+      <input id="title" name="title" type="text" [(ngModel)]="title" maxlength="300" placeholder="Title, e.g. Warehouse inspection 2027/42" required />
+    </div>
+    <button class="btn" type="submit" [disabled]="creating() || !title.trim()" style="align-self: flex-end">Create</button>
+  </form>
+}
+
+<section class="card">
+  @if (caseFiles(); as list) {
+    @if (list.length === 0) {
+      <p class="empty">No case files yet.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Reference</th>
+            <th>Title</th>
+            <th>Status</th>
+            <th class="num">Items</th>
+            <th>Created</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of list; track c.id) {
+            <tr class="clickable">
+              <td><a [routerLink]="['/case-files', c.id]" class="mono">{{ c.reference }}</a></td>
+              <td>{{ c.title }}</td>
+              <td>
+                <span class="badge" [class.badge-ok]="c.status === 'Open'" [class.badge-warn]="c.status === 'Sealed'" [class.badge-neutral]="c.status === 'Archived'">{{ c.status }}</span>
+              </td>
+              <td class="num">{{ c.itemCount }}</td>
+              <td class="muted">{{ c.createdAt | date: 'medium' }} · {{ c.createdBy }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else if (!error()) {
+    <p class="empty">Loading…</p>
+  }
+</section>

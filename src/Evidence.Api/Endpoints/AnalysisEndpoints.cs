@@ -14,6 +14,14 @@ public static class AnalysisEndpoints
 {
     public static IEndpointRouteBuilder MapAnalysisEndpoints(this IEndpointRouteBuilder app)
     {
+        // The approver's inbox: every proposal still waiting for a decision, across all case files.
+        app.MapGet("/api/proposals/pending", async (int? limit, AnalysisUseCases useCases, CancellationToken ct) =>
+                Results.Ok((await useCases.ListInboxAsync(limit ?? 100, ct)).Select(InboxProposalResponse.From)))
+            .WithTags("AI analysis")
+            .RequireAuthorization(Policies.ReadMetadata)
+            .WithName("ListPendingProposals")
+            .Produces<IEnumerable<InboxProposalResponse>>();
+
         var group = app.MapGroup("/api/evidence/{id:guid}").WithTags("AI analysis");
 
         group.MapPost("/analysis", async (Guid id, ClaimsPrincipal user, AnalysisUseCases useCases, CancellationToken ct) =>
@@ -44,6 +52,12 @@ public static class AnalysisEndpoints
 
         return app;
     }
+}
+
+public sealed record InboxProposalResponse(ProposalResponse Proposal, string FileName, string CaseReference, string CaseTitle, Guid CaseFileId)
+{
+    public static InboxProposalResponse From(InboxProposal i) =>
+        new(ProposalResponse.From(i.Proposal), i.FileName, i.CaseReference, i.CaseTitle, i.Proposal.CaseFileId);
 }
 
 public sealed record ProposalResponse(

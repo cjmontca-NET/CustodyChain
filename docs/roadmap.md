@@ -10,7 +10,7 @@ One pull request per phase, in this order.
 | 4 | **Anchoring**: Anvil in AppHost, auto deploy, C# Merkle tree compatible with OpenZeppelin, worker, verification endpoint, E2E on Anvil | ✅ Done |
 | 5 | **Auth**: Keycloak realm, roles, policies, demo users | ✅ Done |
 | 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ✅ Done |
-| 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ⏳ Next |
+| 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ✅ Done |
 | 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | ⬜ |
 | 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | ⬜ |
 
@@ -48,11 +48,21 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
   check: the redaction offsets are pinned to the hash of the extracted text.
 - A new analysis supersedes the pending proposals of the item (`Superseded` status).
 
+## Delivered in phase 7 beyond the original bullet
+
+- `GET /api/case-files` and `GET /api/proposals/pending`: the spec's API table had no way to list case files or to
+  find proposals across items, and the front-end needs both. Both are read-only and open to any signed-in role.
+- A CI job for the front-end (unit tests and production build).
+- The dev server proxies `/api`, so no CORS policy exists to misconfigure.
+
 ## Still open
 
-- Approval is all-or-nothing per proposal: a Custodian cannot yet drop individual findings, and there is no explicit
-  "reject" (a rejected proposal just stays pending until a new analysis supersedes it). Both belong with the proposals
-  inbox of phase 7.
+- Approval is all-or-nothing per proposal: a Custodian cannot drop individual findings, and there is no explicit
+  "reject" (a rejected proposal stays pending until a new analysis supersedes it). The inbox shows this honestly: it
+  only offers Approve. Needs an API change (a `Rejected` status and event), so it is left as a decision.
+- The front-end has unit tests for its logic and two pages, and was smoke-tested by hand in a browser against the real
+  API and Keycloak, but there is no automated end-to-end suite yet.
+- The UI is English only and has no dark theme.
 - No OCR: scanned PDFs and images yield no text, so they are reported as not analysable (422). Images would need the
   optional vision model.
 - The Analysis API is internal and unauthenticated (it only ever sees extracted text, from the Evidence API, inside

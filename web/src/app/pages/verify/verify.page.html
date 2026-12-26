@@ -1,0 +1,142 @@
+<div class="page-head">
+  <div>
+    <h1>Verify evidence</h1>
+    <p class="muted">
+      Recomputes the file hash, replays the hash chain and checks each custody event against a Merkle root read from the
+      smart contract. No account is needed, and nothing is taken on trust from the operator.
+    </p>
+  </div>
+</div>
+
+@if (error(); as message) {
+  <div class="alert alert-bad" role="alert">{{ message }}</div>
+}
+
+<div class="card">
+  <h2>A registered item</h2>
+  <form class="row" (ngSubmit)="submitId()">
+    <input name="evidenceId" type="text" [(ngModel)]="evidenceId" placeholder="Evidence item id (GUID)" aria-label="Evidence item id" style="min-width: 22rem" />
+    <button class="btn" type="submit" [disabled]="busy() || !evidenceId.trim()">Verify</button>
+  </form>
+</div>
+
+<div class="dropzone card" [class.over]="dragging()" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+  <h2>Or check a file you have</h2>
+  <p>Drop it here to see whether it is registered and untouched. The file is hashed by the server and never stored.</p>
+  <label class="btn btn-secondary" for="verify-file" style="margin: 0">Choose a file</label>
+  <input id="verify-file" class="visually-hidden" type="file" (change)="onFile($event)" />
+</div>
+
+@if (busy()) {
+  <p class="empty">Verifying…</p>
+}
+
+@if (report(); as r) {
+  <section class="card" aria-live="polite">
+    <div class="row" style="margin-bottom: 0.75rem">
+      <h2 style="margin: 0">Result</h2>
+      <span class="badge {{ badge(r.status) }}">{{ label(r.status) }}</span>
+    </div>
+    <p>{{ r.summary }}</p>
+
+    <dl class="kv">
+      <dt>File</dt>
+      <dd>
+        <span class="badge {{ r.file.matches ? 'badge-ok' : 'badge-bad' }}">{{ r.file.matches ? 'matches' : 'differs' }}</span>
+        stored <span class="mono">{{ shorten(r.file.storedSha256, 14, 8) }}</span>
+        @if (r.file.recomputedSha256; as recomputed) {
+          · recomputed <span class="mono">{{ shorten(recomputed, 14, 8) }}</span>
+        }
+        @if (r.file.problem; as problem) {
+          · {{ problem }}
+        }
+      </dd>
+      <dt>Hash chain</dt>
+      <dd>
+        <span class="badge {{ r.chain.isValid ? 'badge-ok' : 'badge-bad' }}">{{ r.chain.isValid ? 'intact' : 'broken' }}</span>
+        {{ r.chain.eventsChecked }} events replayed from #{{ r.chain.fromSequence }}
+        @if (r.chain.reason; as reason) {
+          · {{ reason }} at #{{ r.chain.firstInvalidSequence }}
+        }
+      </dd>
+      <dt>On-chain anchoring</dt>
+      <dd>{{ anchored() }} of {{ r.events.length }} events anchored</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Events</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Action</th>
+          <th>State</th>
+          <th>Proof</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of r.events; track e.eventId) {
+          <tr>
+            <td class="num">{{ e.sequence }}</td>
+            <td>{{ e.action }}</td>
+            <td><span class="badge {{ badge(e.state) }}">{{ label(e.state) }}</span></td>
+            <td>
+              @if (e.merkle; as m) {
+                <details>
+                  <summary>Batch {{ m.batchId }} · block {{ m.blockNumber }} · proof of {{ m.proof.length }} hashes</summary>
+                  <dl class="kv" style="margin-top: 0.5rem">
+                    <dt>Chain id</dt>
+                    <dd>{{ m.chainId }}</dd>
+                    <dt>Contract</dt>
+                    <dd class="mono">{{ m.contractAddress }}</dd>
+                    <dt>Transaction</dt>
+                    <dd class="mono">{{ m.txHash }}</dd>
+                    <dt>Leaf</dt>
+                    <dd class="mono">{{ m.leaf }}</dd>
+                    <dt>Computed root</dt>
+                    <dd class="mono">{{ m.computedRoot }}</dd>
+                    <dt>Root on-chain</dt>
+                    <dd class="mono">{{ m.onChainRoot }}</dd>
+                  </dl>
+                </details>
+              } @else if (e.problem; as problem) {
+                <span class="muted">{{ problem }}</span>
+              } @else {
+                <span class="muted">—</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+@if (fileReport(); as f) {
+  <section class="card" aria-live="polite">
+    <div class="row" style="margin-bottom: 0.75rem">
+      <h2 style="margin: 0">Result</h2>
+      @if (f.status; as status) {
+        <span class="badge {{ badge(status) }}">{{ label(status) }}</span>
+      } @else {
+        <span class="badge badge-neutral">Not registered</span>
+      }
+    </div>
+    <p>SHA-256 <span class="mono">{{ f.sha256 }}</span></p>
+    @if (!f.registered) {
+      <p>No evidence item has this content. Either the file was never registered here, or it differs from the registered one by even a single byte.</p>
+    } @else {
+      <p>This exact content is registered {{ f.matches.length }} time(s).</p>
+      <ul>
+        @for (m of f.matches; track m.evidenceItemId) {
+          <li>
+            <a [routerLink]="['/verify', m.evidenceItemId]">{{ m.evidenceItemId }}</a>
+            <span class="badge {{ badge(m.status) }}">{{ label(m.status) }}</span>
+            <span class="muted"> · {{ m.summary }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

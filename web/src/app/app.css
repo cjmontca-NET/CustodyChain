@@ -1,0 +1,74 @@
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0 1.5rem;
+  height: 3.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 650;
+  color: var(--text);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.95rem;
+}
+nav {
+  display: flex;
+  gap: 0.25rem;
+  flex: 1;
+}
+nav a {
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.4rem;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+nav a:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+nav a.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.session {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.user {
+  font-weight: 500;
+}
+main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+@media (max-width: 40rem) {
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 0.5rem 1rem;
+  }
+  .session .badge {
+    display: none;
+  }
+}

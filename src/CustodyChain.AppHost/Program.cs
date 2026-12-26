@@ -69,4 +69,14 @@ if (builder.Environment.IsDevelopment())
     anchoringWorker.WithEnvironment("DOTNET_ENVIRONMENT", "Development");
 }
 
+// Angular front-end. `ng serve` proxies /api to the Evidence API (web/proxy.conf.js reads the address Aspire injects
+// through the reference below), so the browser talks to a single origin and no CORS is needed. The port is fixed
+// because the Keycloak client only accepts http://localhost:4200 as redirect URI (keycloak/realm-export.json).
+builder.AddJavaScriptApp("web", "../../web", "start")
+    .WithHttpEndpoint(port: 4200, targetPort: 4200, isProxied: false)
+    .WithReference(evidenceApi)
+    .WaitFor(evidenceApi)
+    .WaitFor(keycloak)
+    .WithExternalHttpEndpoints();
+
 builder.Build().Run();

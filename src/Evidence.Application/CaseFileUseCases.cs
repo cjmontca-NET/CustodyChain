@@ -14,6 +14,9 @@ public sealed class CaseFileUseCases(ICaseFileRepository repository, ICustodyLog
         return caseFile;
     }
 
+    public Task<IReadOnlyList<CaseFileSummary>> ListAsync(int limit, CancellationToken ct) =>
+        repository.ListAsync(Math.Clamp(limit, 1, 200), ct);
+
     public async Task<CaseFile> GetAsync(Guid id, CancellationToken ct) =>
         await repository.GetAsync(id, ct) ?? throw new CaseFileNotFoundException(id);
 

@@ -143,3 +143,14 @@ Authorization: Bearer {{custodianToken}}
 ### Download the redacted copy
 GET {{host}}/api/evidence/{{redactedId}}/content
 Authorization: Bearer {{investigatorToken}}
+
+
+### ---- Phase 7: read models used by the Angular app ----
+
+### Case files, newest first (any role)
+GET {{host}}/api/case-files?limit=20
+Authorization: Bearer {{investigatorToken}}
+
+### Every proposal still waiting for a decision (the custodian's inbox)
+GET {{host}}/api/proposals/pending
+Authorization: Bearer {{custodianToken}}

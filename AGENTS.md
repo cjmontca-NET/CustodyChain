@@ -187,5 +187,10 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   `GET .../proposals`, `POST .../proposals/{pid}/approve` (Custodian), `Classified`/`RedactionProposed`/
   `RedactionApproved` events naming the approver, redacted copies as derived items (text and PDF, personal data
   removed rather than covered). See `docs/ai-analysis.md`.
-- ⏳ Next: phase 7 (Angular front-end: login, case file list, upload with progress, custody timeline, public
-  verification page, proposals inbox).
+- ✅ Phase 7 (Angular front-end) done: `web/` (Angular 22, standalone components, signals, lazy routes) with Keycloak
+  login (code + PKCE, `angular-auth-oidc-client`), JWT interceptor, case file list/create/seal, upload with progress,
+  custody timeline, public verification page, proposals inbox; added to the AppHost with `Aspire.Hosting.JavaScript`
+  (`ng serve` on 4200 proxying `/api`); new read endpoints `GET /api/case-files` and `GET /api/proposals/pending`; CI
+  job for the front-end. See `docs/frontend.md`.
+- ⏳ Next: phase 8 (public testnet: Arbitrum Sepolia configuration, deployed contract address in the README, block
+  explorer links).

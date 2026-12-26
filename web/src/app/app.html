@@ -1,0 +1,32 @@
+<header class="topbar">
+  <a class="brand" routerLink="/">
+    <span class="brand-mark" aria-hidden="true">⛓</span>
+    CustodyChain
+  </a>
+
+  <nav aria-label="Main">
+    @if (auth.isAuthenticated()) {
+      <a routerLink="/case-files" routerLinkActive="active">Case files</a>
+      @if (isCustodian()) {
+        <a routerLink="/inbox" routerLinkActive="active">Proposals</a>
+      }
+    }
+    <a routerLink="/verify" routerLinkActive="active">Verify</a>
+  </nav>
+
+  <div class="session">
+    @if (auth.isAuthenticated()) {
+      <span class="user">{{ auth.userName() }}</span>
+      @for (role of auth.roles(); track role) {
+        <span class="badge badge-neutral">{{ role }}</span>
+      }
+      <button type="button" class="btn btn-quiet" (click)="auth.logout()">Sign out</button>
+    } @else {
+      <button type="button" class="btn" (click)="auth.login()">Sign in</button>
+    }
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>

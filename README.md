@@ -12,13 +12,31 @@ on-chain — never personal data or evidence content.
 
 ## Status
 
-Phase 6 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
+Phase 7 of 9 is done — see [docs/roadmap.md](docs/roadmap.md). The system ingests evidence through a streaming
 upload that hashes the file server-side, serves it back with HTTP Range support, and records everything that
 happens to it in a **tamper-evident, hash-chained custody log**. A worker batches the log into **Merkle trees and
 anchors their roots on-chain** (`EvidenceAnchor`), so anyone can verify an item, or just a file, **without trusting
 the operator**. Access is controlled by **Keycloak** (roles `Investigator`, `Custodian`, `Auditor`) and every custody
 event records the signed-in user. An **AI agent proposes** a category and the personal data to redact, and a Custodian
-**approves** before anything changes. The Angular front-end comes next.
+**approves** before anything changes. An **Angular app** puts all of it in a browser, including a public verification page.
+
+## What phase 7 shows
+
+- **Angular app** (`web/`, standalone components, signals, new control flow, lazy routes) with a Keycloak login
+  (`angular-auth-oidc-client`, authorization code + PKCE: no secret in the browser) and an interceptor that adds the JWT
+  to `/api` calls only.
+- **Case files**: list, create, seal (Custodian), and **upload with a progress bar**. The hash shown afterwards is the one
+  the server calculated while the file streamed in.
+- **Custody timeline** per evidence item, with transfer (Custodian) and an explicit *Download* (reading content is a
+  custody event, so nothing is fetched just by opening a page).
+- **Public verification page**, no account: by item id or by dropping a file. It shows the recomputed file hash, the
+  replayed hash chain and, per event, the Merkle proof with contract, transaction and both roots.
+- **Proposals inbox** for Custodians: every AI proposal waiting for a decision, across case files, with one-click approval
+  that reports conflicts (someone decided first) instead of hiding them.
+- The UI only hides what a role cannot do; the API stays the authority (403 is shown as a message).
+- `ng serve` proxies `/api` to the Evidence API, so the browser talks to one origin and no CORS is configured.
+- Two read endpoints were added for it: `GET /api/case-files` and `GET /api/proposals/pending`.
+- Details: [docs/frontend.md](docs/frontend.md).
 
 ## What phase 6 shows
 
@@ -114,13 +132,14 @@ event records the signed-in user. An **AI agent proposes** a category and the pe
 | `src/Evidence.Domain` | `CaseFile` aggregate, `EvidenceItem`, `CustodyEvent` + `ChainVerifier` (hash chain), `MerkleTree`, `AnchorBatch`, Keccak-256 — pure C# |
 | `src/Evidence.Application` | Use cases and ports (`IEvidenceStorage`, `ICaseFileRepository`, `ICustodyLog`), `HashingReadStream` |
 | `src/Evidence.Infrastructure` | EF Core (PostgreSQL) + migrations (incl. append-only triggers), custody log, outbox, Azure Blob adapter, Nethereum adapter (`IAnchorRegistry`) |
+| `web/` | Angular 22 app: login, case files, upload, custody timeline, public verification, proposals inbox |
 | `src/Evidence.Api` | Minimal APIs, ProblemDetails mapping, OpenAPI/Scalar |
 | `tests/Evidence.Domain.Tests` | Domain + application unit tests (fakes, no containers) |
 | `tests/Evidence.Api.IntegrationTests` | Real API against PostgreSQL + Azurite + Anvil via Testcontainers |
 
 ## Run it
 
-Requirements: .NET SDK 10, Docker.
+Requirements: .NET SDK 10, Docker, Node.js 22+ (for the front-end).
 
 ```bash
 dotnet run --project src/CustodyChain.AppHost
@@ -129,12 +148,13 @@ dotnet run --project src/CustodyChain.AppHost
 The first run pulls the Anvil and Keycloak images and downloads the language model (`qwen3:4b-instruct`, about 2.5 GB), so some
 resources stay in *Waiting* for a few minutes; the worker deploys the contract and anchors batches every few seconds in
 Development (`Anchoring:MaxBatchAge`). Open the Aspire dashboard (URL printed in the console), find the `evidence-api` endpoint and browse to
-`/scalar/v1` for the API reference, or use [`requests.http`](requests.http). Keycloak listens on port 8080; sign in
+`/scalar/v1` for the API reference, or use [`requests.http`](requests.http). The Angular app is the `web` resource on <http://localhost:4200> (the AppHost runs `npm install` and `ng serve`). Keycloak listens on port 8080; sign in
 as `investigator`, `custodian` or `auditor` (password `demo`, development realm only).
 
 ```bash
 dotnet build          # 0 warnings (TreatWarningsAsErrors)
 dotnet test           # unit + integration (needs Docker)
+(cd web && npm ci && npm test && npm run build)   # front-end
 (cd contracts && forge test)   # smart contract; needs `git submodule update --init --recursive`
 ```
 
@@ -143,6 +163,7 @@ dotnet test           # unit + integration (needs Docker)
 | Method | Route | Role | Notes |
 |---|---|---|---|
 | POST | `/api/case-files` | Investigator | Create a case file (`{ "title": "..." }`) → reference like `CF-2026-000001` |
+| GET | `/api/case-files` | any role | Newest case files (`?limit=`, max 200) as list rows with item counts |
 | GET | `/api/case-files/{id}` | any role | Metadata + evidence items |
 | POST | `/api/case-files/{id}/evidence` | Investigator | `multipart/form-data`, first file part is streamed and hashed; optional `X-Content-Sha256` header. Logs `Registered` |
 | POST | `/api/case-files/{id}/seal` | Custodian | Seals the case file. Logs a case-level `Sealed` event |
@@ -153,6 +174,7 @@ dotnet test           # unit + integration (needs Docker)
 | POST | `/api/evidence/{id}/analysis` | Investigator | AI analysis: stores pending proposals (classification, redaction). Logs `Viewed` and `RedactionProposed` |
 | GET | `/api/evidence/{id}/proposals` | any role | The item's proposals and their status |
 | POST | `/api/evidence/{id}/proposals/{pid}/approve` | Custodian | Applies a proposal. Logs `Classified` or `RedactionApproved` (+ `Registered` for the redacted copy) |
+| GET | `/api/proposals/pending` | any role | The approver's inbox: pending proposals with their file and case file |
 | GET | `/api/verify/evidence/{id}` | anonymous (configurable) | Full report: file hash, hash chain, Merkle proofs against the on-chain roots → `Verified` / `Tampered` / `NotYetAnchored` |
 | POST | `/api/verify/file` | anonymous | Upload a file (hashed, never stored) → is it registered? verified? |
 | GET | `/api/custody/verify` | any role | Re-computes the whole hash chain: `isValid`, `eventsChecked`, `firstInvalidSequence`, `reason` |

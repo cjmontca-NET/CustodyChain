@@ -22,6 +22,10 @@ public interface IEvidenceStorage
     Task DeleteAsync(string container, string blobName, CancellationToken ct);
 }
 
+/// <summary>A case file as a list row: no items, just how many there are.</summary>
+public sealed record CaseFileSummary(
+    Guid Id, string Reference, string Title, CaseFileStatus Status, string CreatedBy, DateTimeOffset CreatedAt, int ItemCount);
+
 public interface ICaseFileRepository
 {
     /// <summary>Next free reference for the given year (backed by a database sequence).</summary>
@@ -30,6 +34,9 @@ public interface ICaseFileRepository
     void Add(CaseFile caseFile);
 
     Task<CaseFile?> GetAsync(Guid id, CancellationToken ct);
+
+    /// <summary>The most recent case files (newest first) without their items, for list screens.</summary>
+    Task<IReadOnlyList<CaseFileSummary>> ListAsync(int limit, CancellationToken ct);
 
     Task<EvidenceItem?> GetEvidenceItemAsync(Guid id, CancellationToken ct);
 

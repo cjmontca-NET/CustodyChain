@@ -10,6 +10,8 @@ internal sealed class FakeRepository(CaseFile? caseFile) : ICaseFileRepository
         Task.FromResult(CaseFileReference.Create(year, 1));
     public void Add(CaseFile c) { }
     public Task<CaseFile?> GetAsync(Guid id, CancellationToken ct) => Task.FromResult(caseFile);
+    public Task<IReadOnlyList<CaseFileSummary>> ListAsync(int limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<CaseFileSummary>>([]);
     public Task<EvidenceItem?> GetEvidenceItemAsync(Guid id, CancellationToken ct) =>
         Task.FromResult(caseFile?.Items.SingleOrDefault(i => i.Id == id));
     public Task<IReadOnlyList<EvidenceItem>> FindEvidenceByHashAsync(Sha256Hash hash, int limit, CancellationToken ct) =>

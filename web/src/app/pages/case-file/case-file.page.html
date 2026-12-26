@@ -1,0 +1,84 @@
+<p><a routerLink="/case-files">← Case files</a></p>
+
+@if (error(); as message) {
+  <div class="alert alert-bad" role="alert">{{ message }}</div>
+}
+
+@if (caseFile(); as c) {
+  <div class="page-head">
+    <div>
+      <h1>{{ c.title }}</h1>
+      <p class="muted">
+        <span class="mono">{{ c.reference }}</span> · created {{ c.createdAt | date: 'medium' }} by {{ c.createdBy }}
+      </p>
+    </div>
+    <div class="row">
+      <span class="badge" [class.badge-ok]="c.status === 'Open'" [class.badge-warn]="c.status === 'Sealed'" [class.badge-neutral]="c.status === 'Archived'">{{ c.status }}</span>
+      @if (canSeal() && isOpen()) {
+        <button type="button" class="btn btn-secondary" (click)="seal()">Seal case file</button>
+      }
+    </div>
+  </div>
+
+  @if (c.status === 'Sealed') {
+    <div class="alert alert-warn">This case file is sealed: no new evidence or redactions. Viewing and verification are still allowed (and logged).</div>
+  }
+
+  @if (notice(); as message) {
+    <div class="alert alert-ok" role="status">{{ message }}</div>
+  }
+
+  @if (canUpload()) {
+    <div class="dropzone card" [class.over]="dragging()" (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+      @if (upload(); as u) {
+        <p><strong>{{ u.name }}</strong> — {{ u.progress < 100 ? u.progress + '%' : 'done' }}</p>
+        <div class="progress" role="progressbar" [attr.aria-valuenow]="u.progress" aria-valuemin="0" aria-valuemax="100">
+          <div [style.width.%]="u.progress"></div>
+        </div>
+        @if (u.progress >= 99) {
+          <p class="muted" style="margin-top: 0.5rem">The server is hashing and storing the file…</p>
+        }
+      } @else {
+        <p>Drop files here, or</p>
+        <label class="btn btn-secondary" for="file" style="margin: 0">Choose files</label>
+        <input id="file" class="visually-hidden" type="file" multiple (change)="onPick($event)" />
+        <p class="muted" style="margin: 0.75rem 0 0">The server calculates the SHA-256 while the file streams in. A file already in this case file is rejected.</p>
+      }
+    </div>
+  }
+
+  <section class="card">
+    <h2>Evidence ({{ c.items.length }})</h2>
+    @if (c.items.length === 0) {
+      <p class="empty">No evidence yet.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>SHA-256</th>
+            <th class="num">Size</th>
+            <th>Custodian</th>
+            <th>Class</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of c.items; track i.id) {
+            <tr class="clickable">
+              <td>
+                <a [routerLink]="['/evidence', i.id]">{{ i.originalFileName }}</a>
+                @if (i.derivedFromId) {
+                  <span class="badge badge-info" title="Redacted copy of another item">derived</span>
+                }
+              </td>
+              <td class="mono" [title]="i.sha256">{{ shorten(i.sha256, 12, 6) }}</td>
+              <td class="num">{{ formatBytes(i.sizeBytes) }}</td>
+              <td>{{ i.currentCustodian }}</td>
+              <td>{{ i.classification ?? '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}

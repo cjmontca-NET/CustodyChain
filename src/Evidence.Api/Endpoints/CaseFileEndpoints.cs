@@ -27,6 +27,12 @@ public static class CaseFileEndpoints
         .WithName("CreateCaseFile")
         .Produces<CaseFileResponse>(StatusCodes.Status201Created);
 
+        group.MapGet("/", async (int? limit, CaseFileUseCases useCases, CancellationToken ct) =>
+            Results.Ok((await useCases.ListAsync(limit ?? 100, ct)).Select(CaseFileSummaryResponse.From)))
+        .RequireAuthorization(Policies.ReadMetadata)
+        .WithName("ListCaseFiles")
+        .Produces<IEnumerable<CaseFileSummaryResponse>>();
+
         group.MapGet("/{id:guid}", async (Guid id, CaseFileUseCases useCases, CancellationToken ct) =>
             Results.Ok(CaseFileResponse.From(await useCases.GetAsync(id, ct))))
         .RequireAuthorization(Policies.ReadMetadata)

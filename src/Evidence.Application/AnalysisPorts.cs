@@ -36,6 +36,9 @@ public interface IEvidenceRedactor
         string text, string originalFileName, string contentType, IReadOnlyList<RedactionSpan> spans, CancellationToken ct);
 }
 
+/// <summary>A pending proposal together with where it lives, so an inbox can show it without more queries.</summary>
+public sealed record InboxProposal(AnalysisProposal Proposal, string FileName, string CaseReference, string CaseTitle);
+
 public interface IProposalRepository
 {
     void Add(AnalysisProposal proposal);
@@ -45,6 +48,9 @@ public interface IProposalRepository
     Task<IReadOnlyList<AnalysisProposal>> ListForEvidenceAsync(Guid evidenceItemId, CancellationToken ct);
 
     Task<IReadOnlyList<AnalysisProposal>> ListPendingAsync(Guid evidenceItemId, CancellationToken ct);
+
+    /// <summary>Every pending proposal (oldest first) with the item and case file it belongs to: the approver's inbox.</summary>
+    Task<IReadOnlyList<InboxProposal>> ListInboxAsync(int limit, CancellationToken ct);
 }
 
 /// <summary>Payload of a <see cref="ProposalKind.Classification"/> proposal.</summary>
