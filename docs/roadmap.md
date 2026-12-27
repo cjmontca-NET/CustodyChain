@@ -12,7 +12,7 @@ One pull request per phase, in this order.
 | 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ✅ Done |
 | 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ✅ Done |
 | 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | 🟡 Code and docs done; the deployment itself needs the owner's funded wallet |
-| 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | ⬜ |
+| 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | 🟡 Docs done; the GIF waits for the testnet deployment |
 
 ## Delivered in phase 2 beyond the original bullet
 
@@ -47,6 +47,13 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
 - Concurrency-safe approval (a proposal is decided once, even with parallel requests) and an "outdated proposal"
   check: the redaction offsets are pinned to the hash of the extracted text.
 - A new analysis supersedes the pending proposals of the item (`Superseded` status).
+
+## Delivered in phase 9
+
+- [architecture.md](architecture.md), five ADRs in [adr/](adr/README.md) and the [demo script](demo-script.md) (with a live
+  tampering segment). The README is now a thematic overview; the per-phase notes moved to [phases.md](phases.md).
+- Pending, on purpose: the **demo GIF** and the **contract address** (both wait for the deployment on Arbitrum Sepolia,
+  so the GIF can show the explorer links).
 
 ## Delivered in phase 8
 

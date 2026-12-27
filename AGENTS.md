@@ -196,4 +196,6 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   (`blockchain-rpc-url`, `blockchain-private-key`, `blockchain-contract-address`, user secrets), explorer links
   (`contractUrl`/`transactionUrl`) in verification proofs and the verify page, runbook in `docs/testnet.md`. The
   contract is **not yet deployed**: needs the owner's funded wallet; then fill the address in README and `docs/testnet.md`.
-- ⏳ Next: phase 9 (polish: README with GIF, architecture doc, ADRs, demo script).
+- 🟡 Phase 9 (polish) docs done: `docs/architecture.md`, ADRs 0001-0005 in `docs/adr/`, `docs/demo-script.md`, README
+  restructured (per-phase notes moved to `docs/phases.md`). **Pending**: the demo GIF and the contract address in
+  the README, both after the owner deploys to Arbitrum Sepolia (`docs/testnet.md`).
