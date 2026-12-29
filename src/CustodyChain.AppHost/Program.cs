@@ -15,8 +15,13 @@ var blobs = storage.AddBlobs("blobs");
 // Identity provider. The realm (roles, demo users, clients) is imported from keycloak/realm-export.json. There is
 // deliberately no data volume: the realm is re-imported on every start, so the demo users are always the committed
 // ones. The port is fixed because the token issuer (iss) must be the same URL the API uses to fetch the signing keys.
+#pragma warning disable ASPIRECERTIFICATES001 // experimental in Aspire 17; the only way to get plain HTTP
 var keycloak = builder.AddKeycloak("keycloak", port: 8080)
-    .WithRealmImport("../../keycloak");
+    .WithRealmImport("../../keycloak")
+    // Aspire 17 serves Keycloak over HTTPS with a development certificate by default. The SPA, the token issuer and
+    // the API authority all use plain http://localhost:8080 in development, so the certificate is switched off.
+    .WithoutHttpsCertificate();
+#pragma warning restore ASPIRECERTIFICATES001
 
 // Local language model. The Analysis API asks it to classify evidence and to find names and addresses; everything
 // with a checksum (DNI/NIE, IBAN) is decided by deterministic validators, not by the model. The first start downloads
@@ -26,7 +31,10 @@ var ollama = builder.AddOllama("ollama").WithDataVolume();
 var chat = ollama.AddModel("chat", "qwen3:4b-instruct");
 
 // Internal service: no external endpoint. Only the Evidence API calls it, and it only ever receives extracted text.
+// AddDotnetProject has no launch profile, so each service must declare its endpoint: Aspire then picks a free port
+// and hands it to Kestrel through ASPNETCORE_HTTP_PORTS (otherwise every service binds 5000 and they collide).
 var analysisApi = builder.AddDotnetProject("analysis-api", "../Analysis.Api")
+    .WithHttpEndpoint(env: "ASPNETCORE_HTTP_PORTS")
     .WithReference(chat)
     .WaitFor(chat);
 
@@ -60,6 +68,7 @@ else
 var contractAddress = builder.Configuration["Parameters:blockchain-contract-address"];
 
 var evidenceApi = builder.AddDotnetProject("evidence-api", "../Evidence.Api")
+    .WithHttpEndpoint(env: "ASPNETCORE_HTTP_PORTS")
     .WithReference(evidenceDb)
     .WithReference(blobs)
     .WithReference(keycloak)

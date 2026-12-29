@@ -199,3 +199,5 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
 - 🟡 Phase 9 (polish) docs done: `docs/architecture.md`, ADRs 0001-0005 in `docs/adr/`, `docs/demo-script.md`, README
   restructured (per-phase notes moved to `docs/phases.md`). **Pending**: the demo GIF and the contract address in
   the README, both after the owner deploys to Arbitrum Sepolia (`docs/testnet.md`).
+  The whole AppHost was run end to end for the first time: three wiring bugs fixed (Keycloak HTTPS, service ports, the
+  front-end proxy variable), see `docs/roadmap.md`.

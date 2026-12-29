@@ -43,8 +43,12 @@ Find the PostgreSQL container of this AppHost in the dashboard (do not pick anot
 shell on it. Take an event of your item that is already anchored: the timeline shows its sequence number (`<seq>` below).
 
 ```bash
-docker exec -it <postgres-container> psql -U postgres -d evidencedb
+PG=<postgres-container>
+docker exec -it -e PGPASSWORD="$(docker exec $PG printenv POSTGRES_PASSWORD)" $PG \
+  psql -h 127.0.0.1 -U postgres -d evidencedb
 ```
+
+(Aspire generates the password; it is in the container's environment.)
 
 ```sql
 -- 1. The database refuses:

@@ -55,6 +55,20 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
 - Pending, on purpose: the **demo GIF** and the **contract address** (both wait for the deployment on Arbitrum Sepolia,
   so the GIF can show the explorer links).
 
+## Found by running the whole AppHost for the first time
+
+Until then each service had been tested on its own (Testcontainers, hand-started processes). Starting the AppHost end to
+end exposed three wiring bugs, all fixed:
+
+- Keycloak was served over HTTPS (Aspire 17 dev certificate), so `http://localhost:8080` answered an empty reply.
+- `evidence-api` and `analysis-api` declared no endpoint: both bound Kestrel's default port 5000 and collided, and the
+  Evidence API never got the Analysis API's address. Each now declares `WithHttpEndpoint(env: "ASPNETCORE_HTTP_PORTS")`.
+- The front-end's dev proxy read `services__evidence-api__http__0`, a name `sh -c` drops (hyphens). It now reads
+  `EVIDENCE_API_HTTP` first.
+
+Verified afterwards on that AppHost: upload, AI analysis (local model, about 45 s on CPU), approval by a Custodian, all 5
+events anchored on Anvil and `Verified`, and the live tampering segment of the demo script (trigger off, edit → `Tampered`).
+
 ## Delivered in phase 8
 
 - AppHost can target a public network (`Parameters:blockchain-rpc-url` / `blockchain-private-key` /
