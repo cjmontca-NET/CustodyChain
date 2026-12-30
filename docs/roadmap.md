@@ -103,4 +103,4 @@ events anchored on Anvil and `Verified`, and the live tampering segment of the d
 - Deployed on Arbitrum Sepolia at `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` (admin = cold deployer, `ANCHORER_ROLE` = a separate hot account; both roles
   checked on-chain). **End to end confirmed**: upload -> batch 3 anchored in tx `0x6830b9b9…979860` (block 342481424) ->
   the public verify page shows `Verified` with a leaf, computed root and on-chain root that match, and working explorer
-  links. **Where we left off**: nothing is pending. Optional: verify the source on Arbiscan (needs `ETHERSCAN_API_KEY`).
+  links. **Where we left off**: nothing is pending. The source is verified on Arbiscan.

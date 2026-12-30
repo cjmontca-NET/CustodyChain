@@ -42,7 +42,15 @@ forge script script/Deploy.s.sol --rpc-url "$RPC" --account custodychain-deploye
 
 `ADMIN` is not set, so the deployer is admin; `ANCHORER` gets `ANCHORER_ROLE`. The script prints
 `EvidenceAnchor deployed at 0x…`. Verifying the source on Arbiscan (`--verify`) lets anyone read the code next to the
-address, which is the point of a public demo. Check the result:
+address, which is the point of a public demo. It can also be done afterwards (this is what was run):
+
+```bash
+cd contracts
+forge verify-contract <contract> src/EvidenceAnchor.sol:EvidenceAnchor --chain-id 421614 \
+  --constructor-args $(cast abi-encode "constructor(address,address)" <admin> <anchorer>) --watch
+```
+
+Check the result:
 
 ```bash
 cast call <contract> "hasRole(bytes32,address)(bool)" $(cast keccak ANCHORER_ROLE) $ANCHORER --rpc-url "$RPC"   # true
@@ -84,7 +92,8 @@ dotnet run --project src/CustodyChain.AppHost
 | Arbitrum Sepolia (421614) | [`0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277`](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277) | [`0x549bf18c…`](https://sepolia.arbiscan.io/tx/0x549bf18cd4e2c99f767366318b8754a0f4cb646a1f50c63b9fb709df6eb724a0) |
 
 Deployed at block 342289057. The admin (`DEFAULT_ADMIN_ROLE`) is a cold deployer account; a separate hot account holds
-only `ANCHORER_ROLE`. Both roles were checked on-chain after the deployment.
+only `ANCHORER_ROLE`. Both roles were checked on-chain after the deployment. The source is **verified on Arbiscan**, so anyone can read the
+contract at [`#code`](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277#code).
 
 ## Not covered
 

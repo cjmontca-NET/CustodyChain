@@ -18,7 +18,7 @@ Nothing is hosted: the demo runs locally, and the contract below can be inspecte
 
 | Network | Contract | Explorer |
 |---|---|---|
-| Arbitrum Sepolia (421614) | `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` | [View on Arbiscan](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277) |
+| Arbitrum Sepolia (421614) | `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` | [View on Arbiscan](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277#code) (source verified) |
 
 [docs/demo-script.md](docs/demo-script.md) walks through the whole flow, including breaking the log live.
 
