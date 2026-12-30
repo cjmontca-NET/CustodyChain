@@ -168,7 +168,7 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   `docs/custody-log.md` and an independent Python verifier. Actor is still the placeholder `anonymous` (phase 5).
 - ✅ Phase 3 (smart contract) done: `contracts/` Foundry project (Solidity 0.8.28, OpenZeppelin 5.7.0 and forge-std
   as git submodules), `EvidenceAnchor.sol` (`anchor`, `getRoot`, `verify`, `leafOf`, `RootAnchored`, custom errors),
-  31 forge tests incl. fuzzing with 100 % coverage of the contract, `script/Deploy.s.sol`, CI job `forge test`.
+  30 forge tests incl. fuzzing with 100 % coverage of the contract, `script/Deploy.s.sol`, CI job `forge test`.
   Verified by deploying to a local Anvil. Extra invariants: `fromSeq` ≥ 1, `fromSeq` ≤ `toSeq`, no overlap with the
   previous batch's range.
 - ✅ Phase 4 (anchoring) done: C# `MerkleTree` (OpenZeppelin-compatible, own Keccak-256), `AnchorBatch` outbox
@@ -192,12 +192,13 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   custody timeline, public verification page, proposals inbox; added to the AppHost with `Aspire.Hosting.JavaScript`
   (`ng serve` on 4200 proxying `/api`); new read endpoints `GET /api/case-files` and `GET /api/proposals/pending`; CI
   job for the front-end. See `docs/frontend.md`.
-- 🟡 Phase 8 (public testnet) code done: AppHost switches from Anvil to a public network via optional parameters
+- ✅ Phase 8 (public testnet) done: AppHost switches from Anvil to a public network via optional parameters
   (`blockchain-rpc-url`, `blockchain-private-key`, `blockchain-contract-address`, user secrets), explorer links
   (`contractUrl`/`transactionUrl`) in verification proofs and the verify page, runbook in `docs/testnet.md`. The
-  contract is **not yet deployed**: needs the owner's funded wallet; then fill the address in README and `docs/testnet.md`.
+  contract is **deployed on Arbitrum Sepolia** at `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` (address in README and `docs/testnet.md`). The end-to-end run on Sepolia is
+  confirmed (upload -> batch 3 anchored -> `Verified` with explorer links).
 - 🟡 Phase 9 (polish) docs done: `docs/architecture.md`, ADRs 0001-0005 in `docs/adr/`, `docs/demo-script.md`, README
-  restructured (per-phase notes moved to `docs/phases.md`). **Pending**: the demo GIF and the contract address in
-  the README, both after the owner deploys to Arbitrum Sepolia (`docs/testnet.md`).
+  restructured (per-phase notes moved to `docs/phases.md`). **Pending**: the demo GIF, recorded after the Sepolia run
+  (`docs/testnet.md`).
   The whole AppHost was run end to end for the first time: three wiring bugs fixed (Keycloak HTTPS, service ports, the
   front-end proxy variable), see `docs/roadmap.md`.

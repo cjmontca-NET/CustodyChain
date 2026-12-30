@@ -11,8 +11,8 @@ One pull request per phase, in this order.
 | 5 | **Auth**: Keycloak realm, roles, policies, demo users | ✅ Done |
 | 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ✅ Done |
 | 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ✅ Done |
-| 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | 🟡 Code and docs done; the deployment itself needs the owner's funded wallet |
-| 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | 🟡 Docs done; the GIF waits for the testnet deployment |
+| 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | ✅ Contract deployed on Arbitrum Sepolia and verified end to end (see the testnet notes below) |
+| 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | 🟡 Docs done; only the demo GIF is pending (after the Sepolia run) |
 
 ## Delivered in phase 2 beyond the original bullet
 
@@ -52,8 +52,8 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
 
 - [architecture.md](architecture.md), five ADRs in [adr/](adr/README.md) and the [demo script](demo-script.md) (with a live
   tampering segment). The README is now a thematic overview; the per-phase notes moved to [phases.md](phases.md).
-- Pending, on purpose: the **demo GIF** and the **contract address** (both wait for the deployment on Arbitrum Sepolia,
-  so the GIF can show the explorer links).
+- Contract deployed on Arbitrum Sepolia (see below). Still pending: the **demo GIF** (record it with the AppHost on
+  Sepolia so it shows the explorer links).
 
 ## Found by running the whole AppHost for the first time
 
@@ -100,5 +100,7 @@ events anchored on Anvil and `Verified`, and the live tampering segment of the d
   rewrite history, but two different people could in theory reuse a freed username. Revisit if users become mutable.
 - The worker has no identity of its own (it has no HTTP surface); service-to-service auth is out of scope.
 - Verification itself is not logged as a custody event (the spec only lists viewing/downloading).
-- The contract is **not deployed on Arbitrum Sepolia yet**: it needs a wallet with test ETH that only the owner has. Follow
-  [testnet.md](testnet.md), then fill in the address there and in the README.
+- Deployed on Arbitrum Sepolia at `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` (admin = cold deployer, `ANCHORER_ROLE` = a separate hot account; both roles
+  checked on-chain). **End to end confirmed**: upload -> batch 3 anchored in tx `0x6830b9b9…979860` (block 342481424) ->
+  the public verify page shows `Verified` with a leaf, computed root and on-chain root that match, and working explorer
+  links. **Where we left off**: only the demo GIF remains. Optional: verify the source on Arbiscan (needs `ETHERSCAN_API_KEY`).

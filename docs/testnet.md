@@ -10,7 +10,7 @@ nothing, blocks take a fraction of a second and the explorer is the familiar Eth
 | Network | Arbitrum Sepolia (chain id `421614`) |
 | Explorer | <https://sepolia.arbiscan.io> |
 | Public RPC | `https://sepolia-rollup.arbitrum.io/rpc` (rate limited; a provider URL is steadier) |
-| Contract address | **not deployed yet**: see [Deployed contract](#deployed-contract) |
+| Contract address | [`0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277`](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277) |
 
 Only 32-byte Merkle roots and sequence ranges are written. No personal data, file name or evidence content ever reaches
 the chain (see `docs/anchoring.md`).
@@ -55,7 +55,8 @@ Values live in user secrets (the RPC URL can carry an API key, so it is a secret
 
 ```bash
 dotnet user-secrets set --project src/CustodyChain.AppHost "Parameters:blockchain-rpc-url" "$RPC"
-dotnet user-secrets set --project src/CustodyChain.AppHost "Parameters:blockchain-private-key" "0x<anchorer key>"
+read -rs -p "Anchorer private key: " K && echo   # typed silently, kept out of the shell history
+dotnet user-secrets set --project src/CustodyChain.AppHost "Parameters:blockchain-private-key" "$K"; unset K
 dotnet user-secrets set --project src/CustodyChain.AppHost "Parameters:blockchain-contract-address" "0x<contract>"
 dotnet run --project src/CustodyChain.AppHost
 ```
@@ -78,13 +79,12 @@ dotnet run --project src/CustodyChain.AppHost
 
 ## Deployed contract
 
-> Fill this in after step 1 (and copy it to the README):
->
-> | Network | Contract | Deployment tx |
-> |---|---|---|
-> | Arbitrum Sepolia | `0x…` | `0x…` |
+| Network | Contract | Deployment tx |
+|---|---|---|
+| Arbitrum Sepolia (421614) | [`0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277`](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277) | [`0x549bf18c…`](https://sepolia.arbiscan.io/tx/0x549bf18cd4e2c99f767366318b8754a0f4cb646a1f50c63b9fb709df6eb724a0) |
 
-The explorer link is `https://sepolia.arbiscan.io/address/<contract>`.
+Deployed at block 342289057. The admin (`DEFAULT_ADMIN_ROLE`) is a cold deployer account; a separate hot account holds
+only `ANCHORER_ROLE`. Both roles were checked on-chain after the deployment.
 
 ## Not covered
 
@@ -92,3 +92,11 @@ The explorer link is `https://sepolia.arbiscan.io/address/<contract>`.
 - Reorg depth: `Anchoring:RequiredConfirmations` defaults to 1. Arbitrum Sepolia is a rollup with a single sequencer,
   so raise it if you want to wait for more blocks.
 - The CI never talks to a public network: tests run on Anvil only.
+
+## Troubleshooting
+
+- **The worker logs `Anchoring pass failed` every minute** and never sends a transaction: open the exception in the Aspire
+  dashboard. `FormatException ... not hex` means the `blockchain-private-key` secret holds something that is not a key
+  (for example a copied placeholder). Re-set it as above; `user-secrets list` should show a value of 66 characters.
+- **Old data after switching networks**: the PostgreSQL volume survives between runs, so batches anchored on Anvil stay in
+  the database and will not verify against the public contract. Use a new case file, or reset the volume for a clean demo.

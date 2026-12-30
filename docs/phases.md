@@ -9,11 +9,11 @@ The per-phase notes that used to live in the README, newest first. The plan and 
   RPC URL and an anchorer key as user secrets. The RPC URL and key never touch the repo.
 - **Verifiable by anyone**: every proof links the contract and the transaction on the block explorer, so a third party
   can check the anchored root without our API.
-- **Deployed contract**: *pending, needs a funded wallet*. Runbook: [docs/testnet.md](testnet.md).
+- **Deployed contract**: deployed (see the table). Runbook: [docs/testnet.md](testnet.md).
 
   | Network | Contract | Explorer |
   |---|---|---|
-  | Arbitrum Sepolia (421614) | `0x…` _not deployed yet_ | `https://sepolia.arbiscan.io/address/<contract>` |
+  | Arbitrum Sepolia (421614) | `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` | [View on Arbiscan](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277) |
 
 ## Phase 7
 
@@ -80,7 +80,7 @@ The per-phase notes that used to live in the README, newest first. The plan and 
   roots and sequence ranges — never personal data or evidence content. `ANCHORER_ROLE` writes, batch ids are
   strictly increasing, ranges cannot overlap and a root can never be overwritten. `getRoot`, `verify` (OpenZeppelin
   `MerkleProof`) and `leafOf` (the double-hash leaf convention shared with the C# side in phase 4).
-- **29 unit/fuzz tests + 2 deploy-script tests, 100 % line/statement/branch/function coverage** of the contract.
+- **29 unit/fuzz tests + 1 deploy-script test, 100 % line/statement/branch/function coverage** of the contract.
 - **Deploy script** for Anvil and Arbitrum Sepolia; the key is passed to `forge` and never lives in the repo.
 - Details and how to run it: [contracts/README.md](../contracts/README.md).
 

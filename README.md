@@ -12,14 +12,14 @@ on-chain — never personal data or evidence content.
 
 ## Status
 
-Phases 1–9 of the plan are done in code ([roadmap](docs/roadmap.md)); two things need the owner's hands and are still
-open: the **contract deployment on Arbitrum Sepolia** (needs a funded wallet, see [docs/testnet.md](docs/testnet.md))
-and the **demo GIF** below.
+Phases 1–9 of the plan are done in code ([roadmap](docs/roadmap.md)); the contract is **deployed on Arbitrum Sepolia**
+(see [docs/testnet.md](docs/testnet.md)); the only open item is the **demo GIF** below, to be recorded after an
+recording on the testnet (the end-to-end run there is already verified).
 
 <!-- TODO(phase 9, pending): replace with the recorded GIF of upload -> anchoring -> public verification. -->
 | Network | Contract | Explorer |
 |---|---|---|
-| Arbitrum Sepolia (421614) | `0x…` _not deployed yet_ | `https://sepolia.arbiscan.io/address/<contract>` |
+| Arbitrum Sepolia (421614) | `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` | [View on Arbiscan](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277) |
 
 > 🎬 *Demo GIF: pending.* Until then, [docs/demo-script.md](docs/demo-script.md) walks through the whole flow.
 
