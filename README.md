@@ -13,15 +13,14 @@ on-chain — never personal data or evidence content.
 ## Status
 
 Phases 1–9 of the plan are done in code ([roadmap](docs/roadmap.md)); the contract is **deployed on Arbitrum Sepolia**
-(see [docs/testnet.md](docs/testnet.md)); the only open item is the **demo GIF** below, to be recorded after an
-recording on the testnet (the end-to-end run there is already verified).
+(see [docs/testnet.md](docs/testnet.md)) and a real run there ended in `Verified` with working explorer links.
+Nothing is hosted: the demo runs locally, and the contract below can be inspected by anyone.
 
-<!-- TODO(phase 9, pending): replace with the recorded GIF of upload -> anchoring -> public verification. -->
 | Network | Contract | Explorer |
 |---|---|---|
 | Arbitrum Sepolia (421614) | `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` | [View on Arbiscan](https://sepolia.arbiscan.io/address/0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277) |
 
-> 🎬 *Demo GIF: pending.* Until then, [docs/demo-script.md](docs/demo-script.md) walks through the whole flow.
+[docs/demo-script.md](docs/demo-script.md) walks through the whole flow, including breaking the log live.
 
 ## What it shows
 
@@ -35,14 +34,23 @@ recording on the testnet (the end-to-end run there is already verified).
 | **Front-end** | Angular 22 (signals, standalone, lazy routes), PKCE login, upload progress, custody timeline, public verification page, proposals inbox |
 | **Engineering** | Aspire 17 AppHost, Testcontainers against real PostgreSQL / Azurite / Anvil / Keycloak, 0 warnings, CI for .NET, Foundry and Angular |
 
-The one idea behind it: *a log is believable to a stranger only if the operator cannot rewrite it.* The hash chain
-detects edits, and the Merkle root on a public chain detects what a self-consistent rewrite would hide.
+## Why a blockchain?
+
+A SHA-256 only proves a file matches a hash that somebody stored, and if that hash lives in the operator's own database,
+the operator can change the file and recompute the whole custody log consistently. The hash chain catches partial edits;
+the **Merkle root published on a public chain** catches a complete rewrite, because the operator cannot change what is
+already on-chain. A stranger can then verify an item with a proof and the contract, without trusting us, and the block
+gives a date nobody controls. Only 32-byte roots go on-chain, in batches.
+
+It does not prove the evidence was true when captured, and it detects deletion instead of preventing it. Read the full
+argument, its limits and the RFC 3161 alternative in [docs/why-blockchain.md](docs/why-blockchain.md).
 
 ## Documentation
 
 | | |
 |---|---|
 | [Architecture](docs/architecture.md) | Components, flows, trust boundaries, what protects what |
+| [Why a blockchain?](docs/why-blockchain.md) | What the anchor adds over a plain hash, and what it does not do |
 | [Decisions (ADRs)](docs/adr/README.md) | Hash chain + Merkle anchoring · only roots on-chain · PostgreSQL + Blob · hybrid PII · Anvil / Arbitrum Sepolia |
 | [Demo script](docs/demo-script.md) | A 30-minute interview walkthrough, including breaking the log live |
 | [Custody log](docs/custody-log.md) · [Anchoring](docs/anchoring.md) · [Auth](docs/auth.md) · [AI analysis](docs/ai-analysis.md) · [Front-end](docs/frontend.md) · [Testnet](docs/testnet.md) | One document per area |

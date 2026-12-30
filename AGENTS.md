@@ -197,8 +197,7 @@ Build with 0 warnings, tests green (`dotnet test`, `forge test`), README + roadm
   (`contractUrl`/`transactionUrl`) in verification proofs and the verify page, runbook in `docs/testnet.md`. The
   contract is **deployed on Arbitrum Sepolia** at `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` (address in README and `docs/testnet.md`). The end-to-end run on Sepolia is
   confirmed (upload -> batch 3 anchored -> `Verified` with explorer links).
-- 🟡 Phase 9 (polish) docs done: `docs/architecture.md`, ADRs 0001-0005 in `docs/adr/`, `docs/demo-script.md`, README
-  restructured (per-phase notes moved to `docs/phases.md`). **Pending**: the demo GIF, recorded after the Sepolia run
-  (`docs/testnet.md`).
+- ✅ Phase 9 (polish) done: `docs/architecture.md`, ADRs 0001-0005 in `docs/adr/`, `docs/demo-script.md`, README
+  restructured (per-phase notes moved to `docs/phases.md`). The demo GIF was dropped on purpose (nothing is hosted).
   The whole AppHost was run end to end for the first time: three wiring bugs fixed (Keycloak HTTPS, service ports, the
   front-end proxy variable), see `docs/roadmap.md`.

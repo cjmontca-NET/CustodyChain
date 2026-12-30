@@ -12,7 +12,7 @@ One pull request per phase, in this order.
 | 6 | **AI analysis**: Analysis API, agent, regex validators, proposals + approval, derived redacted items | ✅ Done |
 | 7 | **Angular front-end**: login, case list, upload with progress, custody timeline, public verification page, proposals inbox | ✅ Done |
 | 8 | **Public testnet**: Arbitrum Sepolia config, contract address in README, block explorer link | ✅ Contract deployed on Arbitrum Sepolia and verified end to end (see the testnet notes below) |
-| 9 | **Polish**: README with GIF, architecture doc, ADRs, interview demo script | 🟡 Docs done; only the demo GIF is pending (after the Sepolia run) |
+| 9 | **Polish**: README, architecture doc, ADRs, interview demo script | ✅ Done. The demo GIF was dropped on purpose: nothing is hosted, and the deployed contract on Arbiscan is the verifiable demo |
 
 ## Delivered in phase 2 beyond the original bullet
 
@@ -52,8 +52,8 @@ helper `leafOf(eventHash)` so C# and Solidity can be checked against the same go
 
 - [architecture.md](architecture.md), five ADRs in [adr/](adr/README.md) and the [demo script](demo-script.md) (with a live
   tampering segment). The README is now a thematic overview; the per-phase notes moved to [phases.md](phases.md).
-- Contract deployed on Arbitrum Sepolia (see below). Still pending: the **demo GIF** (record it with the AppHost on
-  Sepolia so it shows the explorer links).
+- Contract deployed on Arbitrum Sepolia (see below). The demo GIF was dropped (decision by the owner): nothing is
+  hosted, since open uploads would need moderation and a funded hot wallet.
 
 ## Found by running the whole AppHost for the first time
 
@@ -103,4 +103,4 @@ events anchored on Anvil and `Verified`, and the live tampering segment of the d
 - Deployed on Arbitrum Sepolia at `0x1a0ecce72DA11045110B9d8DF2bcD57c107FC277` (admin = cold deployer, `ANCHORER_ROLE` = a separate hot account; both roles
   checked on-chain). **End to end confirmed**: upload -> batch 3 anchored in tx `0x6830b9b9…979860` (block 342481424) ->
   the public verify page shows `Verified` with a leaf, computed root and on-chain root that match, and working explorer
-  links. **Where we left off**: only the demo GIF remains. Optional: verify the source on Arbiscan (needs `ETHERSCAN_API_KEY`).
+  links. **Where we left off**: nothing is pending. Optional: verify the source on Arbiscan (needs `ETHERSCAN_API_KEY`).
